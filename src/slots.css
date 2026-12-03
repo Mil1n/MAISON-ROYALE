@@ -186,53 +186,14 @@
 .slots-controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(140px, .75fr);
-  grid-template-areas: 'label .'
-                       'input spin'
-                       'presets spin';
-  align-items: center;
+  align-items: end;
   gap: 8px 24px;
   padding: 15px clamp(16px, 3vw, 32px) 20px;
   border-top: 1px solid var(--slots-border);
   background: linear-gradient(#0c2821, #091d17);
 }
 
-.slots-controls label {
-  grid-area: label;
-  color: var(--slots-text);
-  font-size: 13px;
-}
-
-.slots-controls input {
-  grid-area: input;
-  min-height: 44px;
-  border-color: var(--slots-border);
-  font-size: 16px;
-}
-
-.slots-presets {
-  display: grid;
-  grid-area: presets;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.slots-presets button {
-  min-height: 44px;
-  padding: 4px 2px;
-  border: 1px solid var(--slots-border);
-  border-radius: 5px;
-  background: #bf9f5d0e;
-  color: var(--slots-text);
-  font-size: 12px;
-}
-
-.slots-presets button[aria-pressed='true'] {
-  border-color: #d3b576;
-  background: #bf9f5d28;
-}
-
 .slots-spin {
-  grid-area: spin;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -261,13 +222,6 @@
 .slots-game :is(button, input, summary):focus-visible {
   outline: 2px solid #ffdc91;
   outline-offset: 3px;
-}
-
-.slots-error {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: #ffc1af;
-  font-size: 12px;
 }
 
 .slots-paytable,
@@ -389,12 +343,6 @@
   .slots-machine-body { padding-inline: 15px; }
   .slots-reel-deck { padding: 5px; }
   .slots-reels { gap: 2px; }
-  .slots-controls {
-    grid-template-columns: minmax(0, 1fr) minmax(112px, .9fr);
-    grid-template-areas: 'label .'
-                         'input spin'
-                         'presets presets';
-    gap: 8px 12px;
-  }
+  .slots-controls { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .slots-spin { min-height: 46px; }
 }

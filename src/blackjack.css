@@ -426,7 +426,7 @@
   gap: 30px;
 }
 
-.blackjack .bj-stake-picker {
+.blackjack .bj-stake-form .chip-picker {
   flex: 1;
   min-width: 0;
   max-width: 660px;
@@ -834,7 +834,7 @@
   .blackjack .bj-table__inscription span { width: 22px; }
   .blackjack .bj-controls { padding: 23px 20px; }
   .blackjack .bj-stake-form { display: block; }
-  .blackjack .bj-stake-picker { max-width: none; }
+  .blackjack .bj-stake-form .chip-picker { max-width: none; }
   .blackjack .bj-deal { width: 100%; min-height: 50px; margin: 22px 0 3px; }
   .blackjack .bj-actions-panel { gap: 20px; }
   .blackjack .bj-actions { width: 100%; margin-left: 0; gap: 10px; }

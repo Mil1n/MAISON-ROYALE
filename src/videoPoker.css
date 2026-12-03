@@ -49,7 +49,7 @@
 .video-poker button:disabled:not(.vp-card-choice) { opacity:.45; cursor:not-allowed; }
 .vp-card-choice:disabled { cursor:default; }
 .vp-controls { display:flex; flex-wrap:wrap; gap:30px; align-items:flex-end; padding:24px 28px; border-top:1px solid #c2a66b38; background:#051f1790; }
-.vp-stake { flex:1; min-width:0; max-width:600px; }
+.vp-controls .chip-picker { flex:1; min-width:0; max-width:600px; }
 .vp-stake > label { display:block; margin-bottom:12px; color:#b6bf9e; font-size:8px; letter-spacing:1px; }
 .vp-presets { display:flex; gap:8px; margin-bottom:10px; }
 .vp-presets > button { flex:1; min-height:40px; padding:7px 10px; border:1px solid #c9b77c44; border-radius:4px; background:#153a2b; color:#b8c3a4; font-size:10px; }

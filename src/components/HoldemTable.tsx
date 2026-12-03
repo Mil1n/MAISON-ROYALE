@@ -1,3 +1,4 @@
+import { StakePicker, type StakeSelection } from './StakePicker';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cardLabel, cardRank, cardSuit, type Card } from '../blackjack';
@@ -51,7 +52,7 @@ export function HoldemTable({ balance, hand, rounds, disabled, durationScale = 1
   const [animating, setAnimating] = useState(false);
   const [botWaiting, setBotWaiting] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [buyin, setBuyin] = useState('1000');
+  const [selection, setSelection] = useState<StakeSelection>({ mode: 'chip', value: '1000' });
   const [raiseTo, setRaiseTo] = useState(() => hand ? getLegalActions(hand).minRaiseTo.toString() : '');
   const [error, setError] = useState('');
   const id = useId();
@@ -169,7 +170,7 @@ export function HoldemTable({ balance, hand, rounds, disabled, durationScale = 1
   const liveBoard = model?.board.slice(0, boardCount) ?? [];
   const pot = model ? modelRound ? modelRound.pot : model.seats.reduce((sum, seat) => sum + seat.contribution, 0n) : 0n;
   const currentStreet = !hand && !complete ? boardCount < 3 ? 'preflop' : boardCount === 3 ? 'flop' : boardCount === 4 ? 'turn' : 'river' : model?.street ?? 'preflop';
-  const selectedBuyin = parseMoneyInput(buyin);
+  const selectedBuyin = parseMoneyInput(selection.value);
   const selectedRaise = parseMoneyInput(raiseTo);
   const validRaise = Boolean(legal?.canRaise && selectedRaise !== null && (selectedRaise >= legal.minRaiseTo || selectedRaise === legal.maxRaiseTo) && selectedRaise <= legal.maxRaiseTo);
   function start(event: FormEvent) {
@@ -208,8 +209,8 @@ export function HoldemTable({ balance, hand, rounds, disabled, durationScale = 1
         <div className="holdem-actions"><button type="button" disabled={!heroTurn || !legal.canFold} onClick={() => execute(() => onAction({ type: 'fold' }))}>Пас</button>{legal.canCheck ? <button className="holdem-action-gold" type="button" disabled={!heroTurn} onClick={() => execute(() => onAction({ type: 'check' }))}>Чек</button> : <button className="holdem-action-gold" type="button" disabled={!heroTurn || !legal.canCall} onClick={() => execute(() => onAction({ type: 'call' }))}>Колл {money(legal.callAmount)}{legal.callAmount === hand.seats[0].stack ? ' · олл-ин' : ''}</button>}<button type="button" disabled={!heroTurn || !legal.canRaise} onClick={() => execute(() => onAction({ type: 'raise', amount: legal.maxRaiseTo }))}>Олл-ин {money(legal.maxRaiseTo)}</button></div>
         <form className="holdem-raise" onSubmit={event => { event.preventDefault(); if (heroTurn && validRaise && selectedRaise !== null) execute(() => onAction({ type: 'raise', amount: selectedRaise })); }}><label htmlFor={`${id}-raise`}>Рейз до <input id={`${id}-raise`} type="text" inputMode="numeric" autoComplete="off" disabled={!heroTurn || !legal.canRaise} value={raiseTo} onChange={event => setRaiseTo(event.target.value)} aria-describedby={`${id}-raise-hint`} /></label><button type="submit" disabled={!heroTurn || !validRaise}>Повысить</button><p id={`${id}-raise-hint`}>{legal.canRaise ? <>Минимум до {money(legal.minRaiseTo)} · максимум до {money(legal.maxRaiseTo)}. Сумма включает уже поставленные фишки на этой улице.</> : 'Повышение недоступно. Дождитесь своего хода или выберите чек, колл либо пас.'}</p></form>
         {!animating && hand.actor !== 0 && <button className="holdem-retry" type="button" onClick={() => { botAttempt.current = ''; setRetry(value => value + 1); }}>Продолжить ход соперника</button>}
-      </> : <form className="holdem-start" onSubmit={start}><div><label htmlFor={`${id}-buyin`}>БАЙ-ИН В РАЗДАЧУ</label><div className="holdem-presets">{[200n, 500n, 1000n, 5000n].map(value => <button key={value.toString()} type="button" disabled={disabled || animating} aria-pressed={selectedBuyin === value} onClick={() => setBuyin(value.toString())}>{money(value)}</button>)}</div><div className="holdem-buyin-input"><input id={`${id}-buyin`} type="text" inputMode="numeric" autoComplete="off" disabled={disabled || animating} value={buyin} onChange={event => { setBuyin(event.target.value); setError(''); }} /><span>фишек</span><button type="button" disabled={disabled || animating || balance < 200n} onClick={() => setBuyin(balance.toString())}>Максимум</button></div><p>От 200 фишек · блайнды 10 / 20 · соперники получают такой же стек</p></div><button className="holdem-start-button" type="submit" disabled={disabled || animating || selectedBuyin === null || selectedBuyin < 200n || selectedBuyin > balance}>{animating ? 'Раздача продолжается…' : 'Сесть за стол'} <span>→</span></button></form>}
-      {error && <p className="holdem-error" role="alert">{error}</p>}</div>
+      </> : <form className="holdem-start" onSubmit={start}><StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }} error={error} disabled={disabled || animating} minimum={200n} extraChip={200n} label="БАЙ-ИН В РАЗДАЧУ" hint="От 200 фишек · блайнды 10 / 20"/><button className="holdem-start-button" type="submit" disabled={disabled || animating}>{animating ? 'Раздача продолжается…' : 'Сесть за стол'} <span>→</span></button></form>}
+      {hand && error && <p className="holdem-error" role="alert">{error}</p>}</div>
     </section>
     {model && model.actions.length > 0 && <details className="holdem-log"><summary>Ходы в этой раздаче <span>{model.actions.length}</span></summary><ol>{model.actions.slice(-15).map((action, index) => <li key={`${model.id}-${model.actions.length - 15 + index}`}><span>{streets[action.street]} · {model.seats[action.seat].name}</span><b>{actionNames[action.type]}{action.amount > 0n ? ` ${money(action.amount)}` : ''}</b></li>)}</ol></details>}
     <section className="holdem-session" aria-label="Статистика холдема"><h3>Ваша сессия в холдеме</h3><div><p><span>Раздач</span><strong>{shownRounds.length}</strong></p><p><span>В плюсе</span><strong>{shownRounds.filter(round => round.net > 0n).length}</strong></p><p><span>Чистый итог</span><strong>{money(shownRounds.reduce((sum, round) => sum + round.net, 0n))}</strong></p></div></section>

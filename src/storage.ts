@@ -6,7 +6,7 @@ import { evaluateSlots, validSlotStops, type SlotRound } from './slots';
 import { parseHoldemHand, parseHoldemRound, type HoldemHand, type HoldemRound } from './holdem';
 import { evaluateBlackjack, handValue, isBlackjackStake, validCard, type Card, type BJHand, type BJRound } from './blackjack';
 
-export type BalancePoint = {id:string;date:string;balance:bigint;kind:'start'|'roulette'|'blackjack'|'baccarat'|'videopoker'|'dice'|'slots'|'holdem'|'topup'|'reset'};
+export type BalancePoint = {id:string;date:string;balance:bigint;kind:'start'|'roulette'|'blackjack'|'baccarat'|'videopoker'|'dice'|'slots'|'holdem'|'topup'|'withdraw'|'reset'};
 type SaveVersion = 1 | 2 | 3 | 4 | 5 | 6;
 export type Save = {
  version:6;
@@ -169,7 +169,7 @@ function slotsSave(value:unknown):Save['slots'] {
  if(new Set(rounds.map(round=>round.id)).size!==rounds.length) return invalid();
  return {rounds};
 }
-const pointKinds=new Set(['start','roulette','blackjack','baccarat','videopoker','dice','slots','holdem','topup','reset']);
+const pointKinds=new Set(['start','roulette','blackjack','baccarat','videopoker','dice','slots','holdem','topup','withdraw','reset']);
 function balanceHistory(value:unknown):BalancePoint[] {
  if(!Array.isArray(value)||value.length>1000) return invalid();
  const points=value.map(value=>{

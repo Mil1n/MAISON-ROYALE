@@ -1,3 +1,4 @@
+import { StakePicker, type StakeSelection } from './StakePicker';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cardLabel, cardRank, cardSuit, type Card } from '../blackjack';
@@ -17,7 +18,6 @@ export type BaccaratTableProps = {
 const labels: Record<BaccaratBet, string> = { player: 'Игрок', banker: 'Банкир', tie: 'Ничья' };
 const odds: Record<BaccaratBet, string> = { player: '1:1', banker: '0,95:1', tie: '8:1' };
 const options = ['player', 'banker', 'tie'] as const;
-const presets = [100n, 500n, 1000n, 5000n];
 const order = (round: BaccaratRound) => [
   { side: 'player' as const, card: round.player[0] },
   { side: 'banker' as const, card: round.banker[0] },
@@ -45,7 +45,7 @@ export function BaccaratTable({ balance, rounds, disabled, durationScale = 1, on
   const [presented, setPresented] = useState(last);
   const [count, setCount] = useState(last ? order(last).length : 0);
   const [animating, setAnimating] = useState(false);
-  const [amount, setAmount] = useState('100');
+  const [selection, setSelection] = useState<StakeSelection>({ mode: 'chip', value: '100' });
   const [bet, setBet] = useState<BaccaratBet>('player');
   const [error, setError] = useState('');
   const source = useRef(last?.id);
@@ -89,14 +89,13 @@ export function BaccaratTable({ balance, rounds, disabled, durationScale = 1, on
   const complete = Boolean(current && !animating && count === order(current).length);
   const visibleRounds = last && !complete ? rounds.filter(round => round.id !== last.id) : rounds;
   const controlsDisabled = disabled || animating;
-  const chosen = parseMoneyInput(amount);
-  const maximum = balance - balance % 20n;
+  const chosen = parseMoneyInput(selection.value);
   const net = visibleRounds.reduce((sum, round) => sum + round.net, 0n);
   const id = useId();
   function deal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (controlsDisabled || busy.current) return;
-    const stake = parseMoneyInput(amount);
+    const stake = chosen;
     if (stake === null || !isBaccaratStake(stake)) { setError('Ставка от 20 фишек, кратная 20. Например, 100 или 500.'); return; }
     if (stake > balance) { setError('Недостаточно фишек. Уменьшите ставку или пополните баланс.'); return; }
     setError(''); setBusy(true);
@@ -131,9 +130,8 @@ export function BaccaratTable({ balance, rounds, disabled, durationScale = 1, on
       </div>
       <form className="baccarat-controls" onSubmit={deal}>
         <fieldset disabled={controlsDisabled} className="baccarat-bets"><legend>НА КОГО СТАВИМ</legend>{options.map(option => <label key={option} className={`baccarat-bet ${bet === option ? 'is-selected' : ''}`}><input type="radio" name={`baccarat-${id}`} value={option} checked={bet === option} onChange={() => setBet(option)} /><span>{labels[option]}<small>{odds[option]}</small></span></label>)}</fieldset>
-        <div className="baccarat-stake"><label htmlFor={id}>ВАША СТАВКА</label><div className="baccarat-presets">{presets.map(stake => <button key={stake.toString()} type="button" disabled={controlsDisabled} aria-pressed={chosen === stake} onClick={() => setAmount(stake.toString())}>{money(stake)}</button>)}</div><div className="baccarat-input"><input id={id} inputMode="numeric" type="text" value={amount} disabled={controlsDisabled} aria-describedby={`${id}-hint`} aria-invalid={Boolean(error)} onChange={event => { setAmount(event.target.value); setError(''); }} /><span>фишек</span><button type="button" disabled={controlsDisabled || maximum < 20n} onClick={() => { setAmount(maximum.toString()); setError(''); }}>Максимум</button></div><p id={`${id}-hint`}>От 20 фишек · шаг 20 · все выплаты без округления</p></div>
-        <button className="baccarat-deal" type="submit" disabled={controlsDisabled || chosen === null || !isBaccaratStake(chosen) || chosen > balance}>{animating ? 'Раздаём карты…' : 'Раздать карты'} <span>→</span></button>
-        {error && <p className="baccarat-error" role="alert">{error}</p>}
+        <StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }} error={error} disabled={controlsDisabled} minimum={20n} step={20n} extraChip={20n} hint="Минимум 20 фишек · шаг 20"/>
+        <button className="baccarat-deal" type="submit" disabled={controlsDisabled}>{animating ? 'Раздаём карты…' : 'Раздать карты'} <span>→</span></button>
       </form>
     </section>
     <section className="baccarat-session" aria-label="Статистика баккары"><h3>Ваша сессия в баккаре</h3><div><p><span>Раздач</span><strong>{visibleRounds.length}</strong></p><p><span>Победных ставок</span><strong>{visibleRounds.filter(round => round.net > 0n).length}</strong></p><p><span>Чистый результат</span><strong className={net > 0n ? 'positive' : net < 0n ? 'negative' : ''}>{net > 0n ? '+' : ''}{money(net)}</strong></p></div></section>

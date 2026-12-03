@@ -6,16 +6,18 @@ import '../withdrawal.css';
 type WithdrawalProps = {
   balance: bigint;
   imageSrc: string;
+  onWithdraw: (amount: bigint) => string | null;
   onClose: () => void;
 };
 
 type Method = 'sbp' | 'card';
 
-export function Withdrawal({ balance, imageSrc, onClose }: WithdrawalProps) {
+export function Withdrawal({ balance, imageSrc, onWithdraw, onClose }: WithdrawalProps) {
   const [method, setMethod] = useState<Method>('sbp');
   const [amount, setAmount] = useState('');
   const [error, setError] = useState('');
-  const [stage, setStage] = useState<'form' | 'result'>('form');
+  const [withdrawn, setWithdrawn] = useState<bigint | null>(null);
+  const completed = useRef(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const id = useId();
   const amountId = `${id}-amount`;
@@ -24,11 +26,12 @@ export function Withdrawal({ balance, imageSrc, onClose }: WithdrawalProps) {
   const validBalance = typeof balance === 'bigint' && balance >= 0n;
 
   useEffect(() => {
-    if (stage === 'result') closeRef.current?.focus();
-  }, [stage]);
+    if (withdrawn !== null) closeRef.current?.focus();
+  }, [withdrawn]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (completed.current) return;
     const value = parseMoneyInput(amount);
     if (!validBalance) {
       setError('Не удалось определить доступный баланс. Закройте окно и попробуйте снова.');
@@ -42,11 +45,16 @@ export function Withdrawal({ balance, imageSrc, onClose }: WithdrawalProps) {
       setError('Сумма превышает доступный баланс.');
       return;
     }
-    setError('');
-    setStage('result');
+    const failure = onWithdraw(value);
+    if (failure !== null) {
+      setError(failure);
+      return;
+    }
+    completed.current = true;
+    setWithdrawn(value);
   }
 
-  if (stage === 'result') {
+  if (withdrawn !== null) {
     return (
       <div className="withdrawal withdrawal--result">
         <figure className="withdrawal__result">
@@ -56,7 +64,7 @@ export function Withdrawal({ balance, imageSrc, onClose }: WithdrawalProps) {
             alt="Горилла — шуточный результат вывода средств"
           />
           <figcaption className="withdrawal__result-caption" role="status">
-            Это игровой розыгрыш. Вывод не списывает фишки с баланса.
+            Списано {money(withdrawn)} фишек. Осталось {money(balance)}.
           </figcaption>
         </figure>
         <button ref={closeRef} type="button" className="withdrawal__submit" onClick={onClose}>

@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { StakePicker, type StakeSelection } from './StakePicker';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
 import { ArrowDownToLine, BarChart3, ChevronDown, Coins, Crown, History, Layers3, Play, Plus, ShieldCheck } from 'lucide-react';
 import { cardLabel, cardRank, cardSuit, handValue, isBlackjackStake, type BJHand, type BJRound, type Card } from '../blackjack';
@@ -21,7 +22,6 @@ export type BlackjackTableProps = {
   onRoundRevealed?: (round: BJRound) => void;
 };
 
-const presets = [100n, 500n, 1000n, 5000n, 10000n];
 const outcomeLabel: Record<BJRound['outcome'], string> = {
   blackjack: 'Блэкджек!',
   win: 'Победа',
@@ -147,9 +147,8 @@ function useBlackjackPresentation(hand: BJHand | null, round: BJRound | null, re
 export function BlackjackTable({ balance, hand, rounds, disabled, onDeal, onHit, onStand, onDouble, onPresentationChange, onRoundRevealed, durationScale: requestedScale = 1 }: BlackjackTableProps) {
   const reducedMotion = useReducedMotion();
   const durationScale = Number.isFinite(requestedScale) ? Math.max(.25, Math.min(3, requestedScale)) : 1;
-  const [amount, setAmount] = useState('100');
+  const [selection, setSelection] = useState<StakeSelection>({ mode: 'chip', value: '100' });
   const [error, setError] = useState('');
-  const id = useId();
   const last = rounds[0] ?? null;
   const { view, animating, act } = useBlackjackPresentation(hand, last, Boolean(reducedMotion), durationScale, onPresentationChange, onRoundRevealed);
   const controlsDisabled = disabled || animating;
@@ -162,9 +161,7 @@ export function BlackjackTable({ balance, hand, rounds, disabled, onDeal, onHit,
   const stake = hand?.stake ?? last?.stake ?? 0n;
   const visibleLast = !hand && last?.id === view.id && view.phase === 'complete' ? last : null;
   const visibleRounds = !hand && last && !visibleLast ? rounds.filter(round => round.id !== last.id) : rounds;
-  const selected = parseMoneyInput(amount);
   const balanceValid = typeof balance === 'bigint' && balance >= 0n;
-  const maximum = balanceValid ? balance - balance % 2n : 0n;
   const canDouble = Boolean(hand && hand.player.length === 2 && balanceValid && balance >= hand.stake && !controlsDisabled);
   const net = visibleRounds.reduce((sum, round) => sum + round.net, 0n);
   const wins = visibleRounds.filter(round => round.outcome === 'win' || round.outcome === 'blackjack').length;
@@ -172,7 +169,7 @@ export function BlackjackTable({ balance, hand, rounds, disabled, onDeal, onHit,
   function deal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (controlsDisabled || hand) return;
-    const value = parseMoneyInput(amount);
+    const value = parseMoneyInput(selection.value);
     if (value === null || !isBlackjackStake(value)) {
       setError('Введите положительную чётную сумму от 2 фишек. Ставки кратны 2.');
       return;
@@ -218,10 +215,7 @@ export function BlackjackTable({ balance, hand, rounds, disabled, onDeal, onHit,
       <div className="bj-controls">
         {hand ? <div className="bj-actions-panel"><div className="bj-actions-note"><Layers3 size={19} aria-hidden="true" /><span>{animating ? 'Раздача карт…' : 'Ваш ход'}<small>{animating ? 'Дождитесь, пока карта ляжет на стол' : 'Постарайтесь набрать 21, не перебрав'}</small></span></div><div className="bj-actions"><button type="button" className="bj-action bj-action--gold" disabled={controlsDisabled} onClick={() => act(onHit)}><Plus size={17} aria-hidden="true" />Ещё</button><button type="button" className="bj-action" disabled={controlsDisabled} onClick={() => act(onStand)}><ShieldCheck size={16} aria-hidden="true" />Хватит</button><button type="button" className="bj-action" disabled={!canDouble} onClick={() => act(onDouble)}><Layers3 size={16} aria-hidden="true" />Удвоить</button></div><p className="bj-double-note">Удвоение доступно только на первых двух картах при достаточном балансе. После него выдаётся одна карта.</p></div>
           : <form className="bj-stake-form" onSubmit={deal} noValidate>
-            <div className="bj-stake-picker"><label htmlFor={`${id}-stake`}>ВАША СТАВКА</label><div className="bj-presets">{presets.map((value, index) => <button key={value.toString()} type="button" className={`bj-chip bj-chip--${index} ${selected === value ? 'is-selected' : ''}`} aria-label={`Ставка ${money(value)}`} aria-pressed={selected === value} disabled={controlsDisabled} onClick={() => { setAmount(value.toString()); setError(''); }}><span>{money(value)}</span></button>)}</div>
-              <div className={`bj-custom-stake ${error ? 'has-error' : ''}`}><input id={`${id}-stake`} aria-label="Сумма ставки в блэкджеке" aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`} aria-invalid={Boolean(error)} type="text" inputMode="numeric" autoComplete="off" value={amount} placeholder="Своя сумма" disabled={controlsDisabled} onChange={event => { setAmount(event.target.value); setError(''); }} /><span>фишек</span><button type="button" disabled={controlsDisabled || maximum < 2n} onClick={() => { setAmount(maximum.toString()); setError(''); }}>Максимум</button></div>
-              <p id={`${id}-hint`} className="bj-stake-hint">Ставки кратны 2 · минимум 2 фишки · блэкджек оплачивается 3:2</p>{error && <p id={`${id}-error`} className="bj-error" role="alert">{error}</p>}
-            </div>
+            <StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }} error={error} disabled={controlsDisabled} minimum={2n} step={2n} hint="Минимум 2 фишки · шаг 2"/>
             <button className="bj-deal" type="submit" disabled={controlsDisabled}><Play size={17} aria-hidden="true" />{animating ? 'Ход дилера…' : 'Раздать карты'}<span aria-hidden="true">→</span></button>
           </form>}
       </div>

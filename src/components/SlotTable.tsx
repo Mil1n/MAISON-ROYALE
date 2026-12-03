@@ -1,3 +1,4 @@
+import { StakePicker, type StakeSelection } from './StakePicker';
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { History, RotateCw } from 'lucide-react';
@@ -20,7 +21,6 @@ type Props = {
 
 const initialStops: SlotStops = [10, 4, 0];
 const reelTimings = [860, 1170, 1490] as const;
-const presets = [20n, 100n, 500n, 1000n];
 const paySymbols = ['crown', 'diamond', 'bell', 'lemon', 'cherry'] as const;
 const signed = (chips: bigint) => `${chips > 0n ? '+' : ''}${money(chips)}`;
 const outcomeClass = (chips: bigint) => chips > 0n ? 'positive' : chips < 0n ? 'negative' : '';
@@ -77,14 +77,14 @@ function SlotPaytable() {
 
 export function SlotTable({ balance, rounds, disabled, durationScale, revealId, onSpin, onRoundRevealed }: Props) {
   const reduced = useReducedMotion();
-  const [amount, setAmount] = useState('100');
+  const [selection, setSelection] = useState<StakeSelection>({ mode: 'chip', value: '100' });
   const [error, setError] = useState('');
   const pending = rounds[0]?.id === revealId ? rounds[0] : null;
   const visibleRounds = pending ? rounds.slice(1) : rounds;
   const latest = visibleRounds[0];
   const spinning = pending !== null;
   const controlsDisabled = disabled || spinning;
-  const parsedAmount = parseMoneyInput(amount);
+  const parsedAmount = parseMoneyInput(selection.value);
 
   useEffect(() => {
     if (!pending) return;
@@ -94,11 +94,6 @@ export function SlotTable({ balance, rounds, disabled, durationScale, revealId, 
     );
     return () => clearTimeout(timer);
   }, [pending, reduced, durationScale, onRoundRevealed]);
-
-  function chooseAmount(value: string) {
-    setAmount(value);
-    setError('');
-  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -150,24 +145,9 @@ export function SlotTable({ balance, rounds, disabled, durationScale, revealId, 
             </div>
           </div>
           <form className="slots-controls" onSubmit={submit} noValidate>
-            <label htmlFor="slot-stake">Ставка, фишек</label>
-            <input
-              autoComplete="off" disabled={controlsDisabled} id="slot-stake" inputMode="numeric"
-              aria-describedby={error ? 'slot-stake-error' : undefined} aria-invalid={Boolean(error)}
-              type="text" value={amount} onChange={event => chooseAmount(event.target.value)}
-            />
-            <button type="submit" className="slots-spin" aria-disabled={controlsDisabled}>
+            <StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }} error={error} disabled={controlsDisabled} extraChip={20n} hint="От 1 фишки"/><button type="submit" className="slots-spin" aria-disabled={controlsDisabled}>
               <RotateCw aria-hidden="true" size={19} /> {spinning ? 'Вращение…' : 'Крутить'}
             </button>
-            <div className="slots-presets">
-              {presets.map(preset => (
-                <button
-                  key={preset.toString()} type="button" disabled={controlsDisabled}
-                  aria-pressed={parsedAmount === preset} onClick={() => chooseAmount(preset.toString())}
-                >{money(preset)}</button>
-              ))}
-            </div>
-            {error && <p className="slots-error" id="slot-stake-error" role="alert">{error}</p>}
           </form>
         </section>
         <SlotPaytable />

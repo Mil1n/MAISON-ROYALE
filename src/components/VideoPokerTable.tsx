@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { StakePicker, type StakeSelection } from './StakePicker';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cardLabel, cardRank, cardSuit, type Card } from '../blackjack';
 import { isVideoPokerStake, VIDEO_POKER_PAYTABLE, type VideoPokerHand, type VideoPokerRound } from '../videoPoker';
@@ -10,7 +11,7 @@ export function VideoPokerTable({balance,hand,rounds,disabled,durationScale=1,on
  const reduced=Boolean(useReducedMotion()),scale=Number.isFinite(durationScale)?Math.max(.25,Math.min(3,durationScale)):1,last=rounds[0]??null,source=hand??last;
  const [shown,setShown]=useState<(Card|null)[]>(source?.cards??[null,null,null,null,null]);
  const [presentation,setPresentation]=useState({id:source?.id??'',round:!hand&&Boolean(last)});
- const [animating,setAnimating]=useState(false),[held,setHeld]=useState<number[]>([]),[amount,setAmount]=useState('100'),[error,setError]=useState('');
+ const [animating,setAnimating]=useState(false),[held,setHeld]=useState<number[]>([]),[selection,setSelection]=useState<StakeSelection>({mode:'chip',value:'100'}),[error,setError]=useState('');
  const busy=useRef(false),key=source?`${source.id}:${hand?'hand':'round'}`:'empty',previous=useRef(key),timers=useRef<ReturnType<typeof setTimeout>[]>([]),fallback=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const callbacks=useRef({onPresentationChange,onRoundRevealed});callbacks.current={onPresentationChange,onRoundRevealed};
  const setBusy=(value:boolean)=>{busy.current=value;setAnimating(value);callbacks.current.onPresentationChange?.(value);};
@@ -32,9 +33,9 @@ export function VideoPokerTable({balance,hand,rounds,disabled,durationScale=1,on
  useEffect(()=>()=>{timers.current.forEach(clearTimeout);clearTimeout(fallback.current);if(busy.current)callbacks.current.onPresentationChange?.(false);},[]);
  const visibleLast=!hand&&last&&presentation.id===last.id&&presentation.round&&!animating?last:null;
  const visibleRounds=!hand&&last&&!visibleLast?rounds.filter(round=>round.id!==last.id):rounds;
- const locked=disabled||animating,selected=parseMoneyInput(amount),id=useId(),net=visibleRounds.reduce((sum,round)=>sum+round.net,0n);
+ const locked=disabled||animating,selected=parseMoneyInput(selection.value),net=visibleRounds.reduce((sum,round)=>sum+round.net,0n);
  function act(action:()=>void){if(locked||busy.current)return;setBusy(true);fallback.current=setTimeout(()=>setBusy(false),250);try{action();}catch(cause){clearTimeout(fallback.current);setBusy(false);throw cause;}}
- function deal(event:FormEvent<HTMLFormElement>){event.preventDefault();if(locked||hand)return;const stake=parseMoneyInput(amount);if(!isVideoPokerStake(stake)){setError('Введите положительное целое число фишек.');return;}if(stake>balance){setError('Недостаточно фишек для этой ставки.');return;}setError('');act(()=>onDeal(stake));}
+ function deal(event:FormEvent<HTMLFormElement>){event.preventDefault();if(locked||hand)return;const stake=selected;if(!isVideoPokerStake(stake)){setError('Введите положительное целое число фишек.');return;}if(stake>balance){setError('Недостаточно фишек для этой ставки.');return;}setError('');act(()=>onDeal(stake));}
  const toggle=(index:number)=>{if(!hand||locked)return;setHeld(current=>current.includes(index)?current.filter(i=>i!==index):[...current,index].sort());};
  return <div className="video-poker" aria-busy={animating} data-presentation={animating?'dealing':hand?'holding':'complete'}>
   <section className="vp-table" aria-label="Игровой стол видеопокера">
@@ -53,7 +54,7 @@ export function VideoPokerTable({balance,hand,rounds,disabled,durationScale=1,on
      {hand&&<div className="vp-draw-controls"><p>В игре: <strong>{money(hand.stake)}</strong> фишек <span>Удержано: {held.length} из 5</span></p><div><button type="button" disabled={locked} onClick={()=>setHeld(held.length===5?[]:[0,1,2,3,4])}>{held.length===5?'Снять удержание':'Удержать все'}</button><button className="vp-gold" type="button" disabled={locked} onClick={()=>act(()=>onDraw(held))}>{held.length===5?'Оставить все карты':`Обменять ${5-held.length} карт`} <span>→</span></button></div></div>}
     </div>
    </div>
-   {!hand&&<form className="vp-controls" onSubmit={deal}><div className="vp-stake"><label htmlFor={id}>ВАША СТАВКА</label><div className="vp-presets">{[10n,100n,500n,1000n].map(stake=><button type="button" key={stake.toString()} disabled={locked} aria-pressed={selected===stake} onClick={()=>setAmount(stake.toString())}>{money(stake)}</button>)}</div><div className="vp-input"><input id={id} type="text" inputMode="numeric" value={amount} disabled={locked} aria-describedby={`${id}-hint`} onChange={e=>{setAmount(e.target.value);setError('');}}/><span>фишек</span><button type="button" disabled={locked||balance<=0n} onClick={()=>{setAmount(balance.toString());setError('');}}>Максимум</button></div><p id={`${id}-hint`}>От 1 фишки · одна ставка за всю раздачу и обмен</p></div><button className="vp-gold vp-deal" disabled={locked||!isVideoPokerStake(selected)||selected>balance}>{animating?'Раздаём карты…':'Раздать 5 карт'} <span>→</span></button>{error&&<p className="vp-error" role="alert">{error}</p>}</form>}
+   {!hand&&<form className="vp-controls" onSubmit={deal}><StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }} error={error} disabled={locked} hint="От 1 фишки · обмен карт входит в ставку"/><button className="vp-gold vp-deal" disabled={locked}>{animating?'Раздаём карты…':'Раздать 5 карт'} <span>→</span></button></form>}
   </section>
   <section className="vp-session" aria-label="Статистика видеопокера"><h3>Ваша сессия в видеопокере</h3><div><p><span>Раздач</span><strong>{visibleRounds.length}</strong></p><p><span>Сыгравших комбинаций</span><strong>{visibleRounds.filter(round=>round.payout>0n).length}</strong></p><p><span>Чистый результат</span><strong className={net>0n?'positive':net<0n?'negative':''}>{net>0n?'+':''}{money(net)}</strong></p></div></section>
   <details className="vp-history"><summary>История видеопокера <span>{visibleRounds.length?`${visibleRounds.length} раздач`:'Пока нет раздач'}</span></summary>{visibleRounds.length?<div className="vp-history__scroll"><table><thead><tr><th>Время</th><th>Ставка</th><th>Комбинация</th><th>Итог</th></tr></thead><tbody>{visibleRounds.slice(0,100).map(round=><tr key={round.id}><td>{new Date(round.date).toLocaleString('ru-RU')}</td><td>{money(round.stake)}</td><td>{VIDEO_POKER_PAYTABLE[round.category].label}<small>{round.cards.map(cardLabel).join(' ')}</small></td><td className={round.net>0n?'positive':round.net<0n?'negative':''}>{round.net>0n?'+':''}{money(round.net)}<small>Возврат: {money(round.payout)}</small></td></tr>)}</tbody></table>{visibleRounds.length>100&&<p>Показаны последние 100 раздач. Полная история доступна в экспорте JSON.</p>}</div>:<p>Завершите первую раздачу — она появится здесь.</p>}</details>

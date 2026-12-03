@@ -7,7 +7,7 @@ import '../balanceChart.css';
 
 const labels: Record<BalancePoint['kind'], string> = {
   start: 'Начало наблюдения', roulette: 'Рулетка', blackjack: 'Блэкджек',
-  baccarat: 'Баккара', videopoker:'Видеопокер', dice:'Кости', slots:'Слоты', holdem:'Холдем', topup: 'Пополнение', reset: 'Сброс баланса',
+  baccarat: 'Баккара', videopoker:'Видеопокер', dice:'Кости', slots:'Слоты', holdem:'Холдем', topup: 'Пополнение', withdraw: 'Вывод фишек', reset: 'Сброс баланса',
 };
 
 export function BalanceChart({ points }: { points: BalancePoint[] }) {
@@ -42,6 +42,6 @@ export function BalanceChart({ points }: { points: BalancePoint[] }) {
       </label>
       <div className="balance-chart-selection" aria-live="polite"><span>{labels[selected.kind]} <time dateTime={selected.date}>{new Date(selected.date).toLocaleString('ru-RU')}</time></span><strong>{money(selected.balance)} <small>фишек</small></strong></div>
     </> : <p className="balance-chart-empty">Завершите первый раунд или пополните баланс — здесь начнётся график.</p>}
-    <p className="balance-chart-note">Общий баланс после завершённых раундов, с учётом пополнений и сбросов. Фишки в незавершённых ставках включены. Храним последние 1 000 событий; для старых сохранений график начинается с первого нового события.</p>
+    <p className="balance-chart-note">Общий баланс после завершённых раундов, с учётом пополнений, выводов и сбросов. Фишки в незавершённых ставках включены. Храним последние 1 000 событий; для старых сохранений график начинается с первого нового события.</p>
   </section>;
 }
