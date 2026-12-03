@@ -2,19 +2,22 @@ import { payout, total, validId, validPocket, type Bet, type Round } from './gam
 import { validBaccaratRound, type BaccaratRound } from './baccarat';
 import { validVideoPokerHand, validVideoPokerRound, type VideoPokerHand, type VideoPokerRound } from './videoPoker';
 import { validateDiceHand, validateDiceRound, type DiceHand, type DiceRound } from './dice';
+import { evaluateSlots, validSlotStops, type SlotRound } from './slots';
 import { parseHoldemHand, parseHoldemRound, type HoldemHand, type HoldemRound } from './holdem';
 import { evaluateBlackjack, handValue, isBlackjackStake, validCard, type Card, type BJHand, type BJRound } from './blackjack';
 
-export type BalancePoint = {id:string;date:string;balance:bigint;kind:'start'|'roulette'|'blackjack'|'baccarat'|'videopoker'|'dice'|'holdem'|'topup'|'reset'};
+export type BalancePoint = {id:string;date:string;balance:bigint;kind:'start'|'roulette'|'blackjack'|'baccarat'|'videopoker'|'dice'|'slots'|'holdem'|'topup'|'reset'};
+type SaveVersion = 1 | 2 | 3 | 4 | 5 | 6;
 export type Save = {
- version:5;
+ version:6;
  animationSpeed:'slow'|'normal'|'fast';
  balanceHistory:BalancePoint[];
  baccarat:{rounds:BaccaratRound[]};
  videopoker:{hand:VideoPokerHand|null;rounds:VideoPokerRound[]};
- dice:{hand:DiceHand|null;rounds:DiceRound[]};
+ dice:{hand:null;rounds:DiceRound[]};
+ slots:{rounds:SlotRound[]};
  holdem:{hand:HoldemHand|null;rounds:HoldemRound[]};
- activeGame:'roulette'|'blackjack'|'baccarat'|'videopoker'|'dice'|'holdem';
+ activeGame:'roulette'|'blackjack'|'baccarat'|'videopoker'|'slots'|'holdem';
  blackjack:{hand:BJHand|null;rounds:BJRound[]};
  balance:bigint;
  bets:Bet[];
@@ -25,7 +28,7 @@ export type Save = {
  pending:Round|null;
 };
 export const KEY='maison-royale-v1';
-export const initial = ():Save=>({version:5,animationSpeed:'normal',balanceHistory:[],baccarat:{rounds:[]},videopoker:{hand:null,rounds:[]},dice:{hand:null,rounds:[]},holdem:{hand:null,rounds:[]},activeGame:'roulette',blackjack:{hand:null,rounds:[]},balance:10000n,bets:[],lastBets:[],rounds:[],sound:true,autoSpin:true,pending:null});
+export const initial = ():Save=>({version:6,animationSpeed:'normal',balanceHistory:[],baccarat:{rounds:[]},videopoker:{hand:null,rounds:[]},dice:{hand:null,rounds:[]},slots:{rounds:[]},holdem:{hand:null,rounds:[]},activeGame:'roulette',blackjack:{hand:null,rounds:[]},balance:10000n,bets:[],lastBets:[],rounds:[],sound:true,autoSpin:true,pending:null});
 
 const invalid = ():never => {throw new Error('Файл сохранения повреждён или имеет неподдерживаемый формат.');};
 function record(value:unknown):Record<string,unknown> {
@@ -34,7 +37,7 @@ function record(value:unknown):Record<string,unknown> {
 }
 // v1 used JSON numbers; only safe integers can be migrated without guessing
 // digits already lost to floating-point rounding. v2+ store exact decimal text.
-function amount(value:unknown,version:1|2|3|4|5,signed=false):bigint {
+function amount(value:unknown,version:SaveVersion,signed=false):bigint {
  if(version===1){
   if(typeof value!=='number'||!Number.isSafeInteger(value)||(!signed&&value<0)) return invalid();
   return BigInt(value);
@@ -42,7 +45,7 @@ function amount(value:unknown,version:1|2|3|4|5,signed=false):bigint {
  if(typeof value!=='string'||!(signed?/^(0|-?[1-9][0-9]*)$/:/^(0|[1-9][0-9]*)$/).test(value)) return invalid();
  return BigInt(value);
 }
-function bets(value:unknown,version:1|2|3|4|5):Bet[] {
+function bets(value:unknown,version:SaveVersion):Bet[] {
  if(!Array.isArray(value)||value.length>2000) return invalid();
  return value.map(entry=>{
   const bet=record(entry);
@@ -52,7 +55,7 @@ function bets(value:unknown,version:1|2|3|4|5):Bet[] {
   return {id:bet.id,amount:stake};
  });
 }
-function round(value:unknown,version:1|2|3|4|5):Round {
+function round(value:unknown,version:SaveVersion):Round {
  const entry=record(value);
  if(typeof entry.id!=='string'||!entry.id.length||entry.id.length>=100||typeof entry.date!=='string'||!Number.isFinite(Date.parse(entry.date))||!validPocket(entry.number)) return invalid();
  const placed=bets(entry.bets,version),stake=amount(entry.stake,version),paid=amount(entry.payout,version),net=amount(entry.net,version,true);
@@ -140,7 +143,7 @@ function videoPokerSave(value:unknown):Save['videopoker'] {
  };
  return multiTurnSave(value,parseHand,parseRound);
 }
-function diceSave(value:unknown):Save['dice'] {
+function diceSave(value:unknown):{hand:DiceHand|null;rounds:DiceRound[]} {
  const parseHand=(value:unknown):DiceHand=>{
   const entry=record(value),hand={...entry,stake:amount(entry.stake,5)};
   return validateDiceHand(hand)?hand:invalid();
@@ -151,7 +154,22 @@ function diceSave(value:unknown):Save['dice'] {
  };
  return multiTurnSave(value,parseHand,parseRound);
 }
-const pointKinds=new Set(['start','roulette','blackjack','baccarat','videopoker','dice','holdem','topup','reset']);
+function slotsSave(value:unknown):Save['slots'] {
+ const entry=record(value);
+ if(!Array.isArray(entry.rounds)||entry.rounds.length>10000) return invalid();
+ const rounds=entry.rounds.map(value=>{
+  const {id,date,stops,stake:rawStake,payout,net}=record(value);
+  if(typeof id!=='string'||!id.length||id.length>=100||typeof date!=='string'||!Number.isFinite(Date.parse(date))||!validSlotStops(stops)) return invalid();
+  const stake=amount(rawStake,6);
+  if(stake<=0n) return invalid();
+  const calculated=evaluateSlots(stake,stops);
+  if(calculated.payout!==amount(payout,6)||calculated.net!==amount(net,6,true)) return invalid();
+  return {id,date,stake,stops,...calculated};
+ });
+ if(new Set(rounds.map(round=>round.id)).size!==rounds.length) return invalid();
+ return {rounds};
+}
+const pointKinds=new Set(['start','roulette','blackjack','baccarat','videopoker','dice','slots','holdem','topup','reset']);
 function balanceHistory(value:unknown):BalancePoint[] {
  if(!Array.isArray(value)||value.length>1000) return invalid();
  const points=value.map(value=>{
@@ -164,7 +182,7 @@ function balanceHistory(value:unknown):BalancePoint[] {
 }
 /** Available and reserved chips; accepted but unsettled winnings are excluded. */
 function equity(save:Save):bigint {
- return save.balance+total(save.bets)+(save.blackjack.hand?.stake??0n)+(save.pending?.stake??0n)+(save.videopoker.hand?.stake??0n)+(save.dice.hand?.stake??0n)+(save.holdem.hand?.stake??0n);
+ return save.balance+total(save.bets)+(save.blackjack.hand?.stake??0n)+(save.pending?.stake??0n)+(save.videopoker.hand?.stake??0n)+(save.holdem.hand?.stake??0n);
 }
 /** Record real wallet changes without turning every reservation into a loss. */
 export function recordBalance(previous:Save,next:Save,kind:Exclude<BalancePoint['kind'],'start'>,id:string=crypto.randomUUID()):Save {
@@ -176,18 +194,26 @@ export function recordBalance(previous:Save,next:Save,kind:Exclude<BalancePoint[
 }
 export function parseSave(raw:string):Save {
  const source=record(JSON.parse(raw));
- if(source.version!==1&&source.version!==2&&source.version!==3&&source.version!==4&&source.version!==5) return invalid();
+ if(source.version!==1&&source.version!==2&&source.version!==3&&source.version!==4&&source.version!==5&&source.version!==6) return invalid();
  const version=source.version;
  if(typeof source.sound!=='boolean'||(source.autoSpin!==undefined&&typeof source.autoSpin!=='boolean')||(version!==1&&typeof source.autoSpin!=='boolean')||!Array.isArray(source.rounds)||source.rounds.length>10000) return invalid();
+ const dice=version>=5?diceSave(source.dice):{hand:null,rounds:[]};
+ if(version===6&&dice.hand) return invalid();
+ const activeGame=version>=3?source.activeGame:'roulette';
+ if(version>=3){
+  const games=version===3?['roulette','blackjack']:version===4?['roulette','blackjack','baccarat']:['roulette','blackjack','baccarat','videopoker',version===5?'dice':'slots','holdem'];
+  if(!games.includes(activeGame as string)) return invalid();
+ }
  const parsed:Save={
-  version:5,
+  version:6,
   animationSpeed:version>=4?source.animationSpeed as Save['animationSpeed']:'normal',
   balanceHistory:version>=4?balanceHistory(source.balanceHistory):[],
   baccarat:version>=4?baccaratSave(source.baccarat):{rounds:[]},
   videopoker:version>=5?videoPokerSave(source.videopoker):{hand:null,rounds:[]},
-  dice:version>=5?diceSave(source.dice):{hand:null,rounds:[]},
+  dice:{hand:null,rounds:dice.rounds},
+  slots:version>=6?slotsSave(source.slots):{rounds:[]},
   holdem:version>=5?multiTurnSave(source.holdem,parseHoldemHand,parseHoldemRound):{hand:null,rounds:[]},
-  activeGame:version>=3?source.activeGame as Save['activeGame']:'roulette',
+  activeGame:activeGame==='dice'?'slots':activeGame as Save['activeGame'],
   blackjack:version>=3?blackjackSave(source.blackjack):{hand:null,rounds:[]},
   balance:amount(source.balance,version),
   bets:bets(source.bets,version),
@@ -197,17 +223,15 @@ export function parseSave(raw:string):Save {
   autoSpin:source.autoSpin===undefined?true:source.autoSpin as boolean,
   pending:source.pending===null?null:round(source.pending,version),
  };
- if(version>=3){
-  const games=version===3?['roulette','blackjack']:version===4?['roulette','blackjack','baccarat']:['roulette','blackjack','baccarat','videopoker','dice','holdem'];
-  if(!games.includes(source.activeGame as string)) return invalid();
- }
  if(version>=4&&!['slow','normal','fast'].includes(source.animationSpeed as string)) return invalid();
- const unfinished=([['roulette',parsed.pending],['blackjack',parsed.blackjack.hand],['videopoker',parsed.videopoker.hand],['dice',parsed.dice.hand],['holdem',parsed.holdem.hand]] as const).filter(([,hand])=>hand!==null);
+ const unfinished=([['roulette',parsed.pending],['blackjack',parsed.blackjack.hand],['videopoker',parsed.videopoker.hand],['slots',dice.hand],['holdem',parsed.holdem.hand]] as const).filter(([,hand])=>hand!==null);
  if(unfinished.length>1) throw new Error('Нельзя сохранить одновременно два незавершённых раунда.');
  if(unfinished.length) parsed.activeGame=unfinished[0][0];
  const ids=new Set(parsed.rounds.map(entry=>entry.id));
  if(ids.size!==parsed.rounds.length) return invalid();
  if(parsed.pending&&(parsed.bets.length||ids.has(parsed.pending.id))) throw new Error('Некорректный незавершённый раунд.');
+ // The old stake was already debited. Release it once and archive only completed throws.
+ if(dice.hand) parsed.balance+=dice.hand.stake;
  return parsed;
 }
 export function stringifySave(save:Save,space?:number):string {

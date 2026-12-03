@@ -1,5 +1,5 @@
 import { validCard, type Card } from './blackjack';
-import type { Money } from './game';
+import { randomIndex, type Money } from './game';
 
 export type BaccaratBet = 'player' | 'banker' | 'tie';
 export type BaccaratRound = {
@@ -50,11 +50,6 @@ export function validBaccaratRound(round: BaccaratRound): boolean {
   } catch { return false; }
 }
 
-function randomIndex(size: number): number {
-  const sample = new Uint32Array(1), limit = 2 ** 32 - (2 ** 32 % size);
-  do { crypto.getRandomValues(sample); } while (sample[0] >= limit);
-  return sample[0] % size;
-}
 export function shuffledBaccaratShoe(): Card[] {
   const shoe = Array.from({ length: 312 }, (_, index) => index % 52);
   for (let i = shoe.length - 1; i > 0; i--) { const j = randomIndex(i + 1); [shoe[i], shoe[j]] = [shoe[j], shoe[i]]; }

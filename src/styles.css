@@ -54,6 +54,9 @@ h1{font-weight:400;letter-spacing:-1.5px;line-height:1.2}
 .zero-fields{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));min-width:0;min-height:0}
 .zero-fields .zero{min-height:0}
 .zero-fields .double-zero{font-size:24px}
+.zero-fields .bet-label{transform:rotate(90deg)}
+.zero-fields .zero:has(.placed-chip) .bet-label{align-self:start;margin-top:3px}
+.zero-fields .placed-chip{left:0;right:0;margin-inline:auto}
 .chip-picker{min-width:0}
 .chips{flex-wrap:wrap;justify-content:flex-start;max-width:none;gap:14px;padding:5px 5px 9px}
 .chip-6{--chip:#246b65}.chip-7{--chip:#813f45}.chip-8{--chip:#a5976a}

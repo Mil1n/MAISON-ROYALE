@@ -1,4 +1,4 @@
-import type { Money } from './game';
+import { randomIndex, type Money } from './game';
 
 // One standard 52-card deck. Rank: A, 2..10, J, Q, K; suit: ♠, ♥, ♣, ♦.
 export type Card = number;
@@ -48,11 +48,6 @@ export function evaluateBlackjack(player:readonly Card[],dealer:readonly Card[],
  return {outcome,payout,net:payout-stake};
 }
 
-function randomIndex(size:number):number {
- const sample=new Uint32Array(1),limit=2**32-(2**32%size);
- do { crypto.getRandomValues(sample); } while(sample[0]>=limit);
- return sample[0]%size;
-}
 export function shuffledDeck():Card[] {
  const deck=Array.from({length:52},(_,i)=>i);
  for(let i=deck.length-1;i>0;i--){const j=randomIndex(i+1);[deck[i],deck[j]]=[deck[j],deck[i]];}

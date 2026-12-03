@@ -1,0 +1,400 @@
+.slots-game {
+  --slots-gold: #e6ca88;
+  --slots-text: #f0e2bc;
+  --slots-muted: #a9baa1;
+  --slots-border: #bca47352;
+}
+
+.slots-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(250px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.slots-machine {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #bc9b61a0;
+  border-radius: 16px;
+  background: #0c251d;
+  box-shadow: 0 12px 26px #0005, inset 0 0 0 3px #201c12;
+}
+
+.slots-machine-body {
+  --slot-row: clamp(62px, 6.3vw, 94px);
+  display: grid;
+  justify-items: center;
+  padding: clamp(19px, 3.2vw, 38px) clamp(18px, 5vw, 64px) 13px;
+  background:
+    radial-gradient(ellipse at 50% 10%, #255644 0%, transparent 65%),
+    repeating-linear-gradient(45deg, #cab89006 0 1px, transparent 1px 5px),
+    #102a22;
+}
+
+.slots-reel-deck {
+  position: relative;
+  width: min(100%, 560px);
+  padding: 8px;
+  border: 1px solid #e6c984;
+  border-radius: 13px;
+  background: linear-gradient(155deg, #e1c384 0%, #95703b 43%, #50391f 70%, #b98f54 100%);
+  box-shadow: 0 0 0 3px #251d13, 0 10px 24px #0009, inset 0 1px #fff0c47a;
+}
+
+.slots-reel-deck::before,
+.slots-reel-deck::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform: translateY(-50%);
+  border-block: 8px solid transparent;
+  pointer-events: none;
+}
+
+.slots-reel-deck::before {
+  left: 0;
+  border-left: 12px solid #ffdc84;
+}
+
+.slots-reel-deck::after {
+  right: 0;
+  border-right: 12px solid #ffdc84;
+}
+
+.slots-reels {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  overflow: hidden;
+  border: 1px solid #251b12;
+  border-radius: 6px;
+  background: #604626;
+}
+
+.slots-reels::after {
+  content: '';
+  position: absolute;
+  inset: var(--slot-row) 0;
+  border-block: 1px solid #996a2b95;
+  pointer-events: none;
+}
+
+.slots-reel-deck--paid .slots-reels::after {
+  border-color: #ffdf79;
+  box-shadow: inset 0 0 0 2px #ffc758a0;
+}
+
+.slots-reel {
+  position: relative;
+  height: calc(var(--slot-row) * 3);
+  overflow: hidden;
+  background: linear-gradient(#cfb880, #f8efdb 31%, #fff8e9 59%, #cbb27f);
+  box-shadow: inset 1px 0 #fff8e1, inset -1px 0 #46331d54;
+}
+
+.slots-reel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#30231585, #36291812 29%, transparent 37% 64%, #30231524 75%, #23180fc2);
+  pointer-events: none;
+}
+
+.slots-strip {
+  display: grid;
+  grid-auto-rows: var(--slot-row);
+}
+
+.slots-strip--spinning {
+  animation: slots-reel-stop var(--slot-duration) cubic-bezier(.27, .61, .38, 1) both;
+}
+
+@keyframes slots-reel-stop {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(var(--slot-travel) * var(--slot-row))); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slots-strip--spinning {
+    animation: none;
+    transform: translateY(calc(var(--slot-travel) * var(--slot-row)));
+  }
+}
+
+.slots-reel-cell {
+  display: grid;
+  place-items: center;
+  border-bottom: 1px solid #51361912;
+}
+
+.slots-symbol {
+  display: block;
+  flex: none;
+  width: 36px;
+  aspect-ratio: 1;
+  background: url('./assets/slot-symbols.webp') no-repeat;
+  background-size: 300% 200%;
+}
+
+.slots-symbol--cherry { background-position: 0 0; }
+.slots-symbol--lemon { background-position: 50% 0; }
+.slots-symbol--bell { background-position: 100% 0; }
+.slots-symbol--diamond { background-position: 0 100%; }
+.slots-symbol--crown { background-position: 50% 100%; }
+
+.slots-reel-cell .slots-symbol {
+  width: min(100%, calc(var(--slot-row) * 1.05));
+}
+
+.slots-readout {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 68px;
+  margin-top: 10px;
+  color: var(--slots-gold);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.slots-readout > span {
+  font-size: 13px;
+}
+
+.slots-readout > strong {
+  font-size: clamp(20px, 3vw, 32px);
+  line-height: 1.25;
+}
+
+.slots-readout > strong small {
+  font-size: 13px;
+  font-weight: normal;
+}
+
+.slots-readout .slots-receipt {
+  color: var(--slots-muted);
+  font-size: 11px;
+}
+
+.slots-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, .75fr);
+  grid-template-areas: 'label .'
+                       'input spin'
+                       'presets spin';
+  align-items: center;
+  gap: 8px 24px;
+  padding: 15px clamp(16px, 3vw, 32px) 20px;
+  border-top: 1px solid var(--slots-border);
+  background: linear-gradient(#0c2821, #091d17);
+}
+
+.slots-controls label {
+  grid-area: label;
+  color: var(--slots-text);
+  font-size: 13px;
+}
+
+.slots-controls input {
+  grid-area: input;
+  min-height: 44px;
+  border-color: var(--slots-border);
+  font-size: 16px;
+}
+
+.slots-presets {
+  display: grid;
+  grid-area: presets;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.slots-presets button {
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 1px solid var(--slots-border);
+  border-radius: 5px;
+  background: #bf9f5d0e;
+  color: var(--slots-text);
+  font-size: 12px;
+}
+
+.slots-presets button[aria-pressed='true'] {
+  border-color: #d3b576;
+  background: #bf9f5d28;
+}
+
+.slots-spin {
+  grid-area: spin;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid #e8c98e;
+  border-radius: 8px;
+  background: linear-gradient(158deg, #edd49e, #c0a065 68%, #b28b49);
+  box-shadow: inset 0 1px #fff1d2aa, 0 3px #70552d, 0 7px 12px #0004;
+  color: #242614;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.slots-spin:hover:not([aria-disabled='true']) {
+  background: linear-gradient(158deg, #f6e1ab, #d6b579 68%, #bf9a58);
+}
+
+.slots-spin[aria-disabled='true'] {
+  opacity: .63;
+  cursor: wait;
+}
+
+.slots-game :is(button, input, summary):focus-visible {
+  outline: 2px solid #ffdc91;
+  outline-offset: 3px;
+}
+
+.slots-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #ffc1af;
+  font-size: 12px;
+}
+
+.slots-paytable,
+.slots-history {
+  border: 1px solid var(--slots-border);
+  border-radius: 12px;
+  background: #0c251dd9;
+}
+
+.slots-paytable {
+  min-width: 0;
+  padding: 22px clamp(14px, 2.5vw, 28px);
+}
+
+.slots-paytable h2 {
+  margin: 0;
+  color: var(--slots-text);
+  font-size: clamp(18px, 2.1vw, 24px);
+  font-weight: 700;
+}
+
+.slots-paytable > p,
+.slots-paytable-note {
+  color: var(--slots-muted);
+  font-size: 12px;
+}
+
+.slots-paytable > p {
+  margin: 8px 0 16px;
+}
+
+.slots-paytable ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slots-paytable li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 47px;
+  padding: 3px 0;
+  border-top: 1px solid #bca4732e;
+  color: var(--slots-text);
+  font-size: 13px;
+}
+
+.slots-paytable li strong,
+.slots-paytable-note strong {
+  color: var(--slots-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.slots-paytable-note {
+  display: grid;
+  gap: 6px;
+  margin-top: 9px;
+  padding-top: 14px;
+  border-top: 1px solid #bca4732e;
+}
+
+.slots-history {
+  margin-top: 20px;
+}
+
+.slots-history summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 12px 18px;
+  color: var(--slots-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.slots-history summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 1px solid var(--slots-gold);
+  border-bottom: 1px solid var(--slots-gold);
+  transform: rotate(45deg);
+}
+
+.slots-history[open] summary::after {
+  transform: rotate(225deg);
+}
+
+.slots-history > p,
+.slots-history-scroll {
+  margin: 0;
+  padding: 0 18px 16px;
+  font-size: 12px;
+}
+
+.slots-history-scroll {
+  overflow-x: auto;
+}
+
+.slots-history-line {
+  display: flex;
+  align-items: center;
+}
+
+.slots-history-line .slots-symbol { width: 27px; }
+
+.slots-settings { margin-top: 20px; }
+
+@media (max-width: 720px) {
+  .slots-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .slots-machine-body { --slot-row: clamp(56px, 16vw, 90px); }
+}
+
+@media (max-width: 450px) {
+  .slots-machine-body { padding-inline: 15px; }
+  .slots-reel-deck { padding: 5px; }
+  .slots-reels { gap: 2px; }
+  .slots-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(112px, .9fr);
+    grid-template-areas: 'label .'
+                         'input spin'
+                         'presets presets';
+    gap: 8px 12px;
+  }
+  .slots-spin { min-height: 46px; }
+}

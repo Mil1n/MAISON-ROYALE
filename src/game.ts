@@ -22,10 +22,13 @@ export function wins(id:string,n:Pocket):boolean {
 export const multiplier = (id:string) => id.startsWith('n:')?36:id.startsWith('dozen:')||id.startsWith('col:')?3:2;
 export const total = (bets:Bet[]) => bets.reduce((s,b)=>s+b.amount,0n);
 export const payout = (bets:Bet[],n:Pocket) => bets.reduce((s,b)=>s+(wins(b.id,n)?b.amount*BigInt(multiplier(b.id)):0n),0n);
+export function randomIndex(size:number):number {
+ const sample=new Uint32Array(1),limit=2**32-(2**32%size);
+ do { crypto.getRandomValues(sample); } while(sample[0]>=limit);
+ return sample[0]%size;
+}
 export function randomNumber():Pocket {
- const a=new Uint32Array(1); const limit=2**32-(2**32%WHEEL.length);
- do { crypto.getRandomValues(a); } while(a[0]>=limit);
- return WHEEL[a[0]%WHEEL.length];
+ return WHEEL[randomIndex(WHEEL.length)];
 }
 /** The wheel stops independently of the selected number, anywhere on the circle. */
 export function nextRotation(current:number,random:()=>number=Math.random):number {

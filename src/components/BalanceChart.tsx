@@ -7,7 +7,7 @@ import '../balanceChart.css';
 
 const labels: Record<BalancePoint['kind'], string> = {
   start: 'Начало наблюдения', roulette: 'Рулетка', blackjack: 'Блэкджек',
-  baccarat: 'Баккара', videopoker:'Видеопокер', dice:'Кости', holdem:'Холдем', topup: 'Пополнение', reset: 'Сброс баланса',
+  baccarat: 'Баккара', videopoker:'Видеопокер', dice:'Кости', slots:'Слоты', holdem:'Холдем', topup: 'Пополнение', reset: 'Сброс баланса',
 };
 
 export function BalanceChart({ points }: { points: BalancePoint[] }) {
