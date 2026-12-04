@@ -6,7 +6,7 @@ import { evaluateSlots, validSlotStops, type SlotRound } from './slots';
 import { parseHoldemHand, parseHoldemRound, type HoldemHand, type HoldemRound } from './holdem';
 import { evaluateBlackjack, handValue, isBlackjackStake, validCard, type Card, type BJHand, type BJRound } from './blackjack';
 
-export type BalancePoint = {id:string;date:string;balance:bigint;kind:'start'|'roulette'|'blackjack'|'baccarat'|'videopoker'|'dice'|'slots'|'holdem'|'topup'|'withdraw'|'reset'};
+export type BalancePoint = {id:string;date:string;balance:bigint;kind:'start'|'roulette'|'blackjack'|'baccarat'|'videopoker'|'dice'|'slots'|'holdem'|'topup'|'withdraw'|'reset'|'admin'};
 type SaveVersion = 1 | 2 | 3 | 4 | 5 | 6;
 export type Save = {
  version:6;
@@ -170,7 +170,7 @@ function slotsSave(value:unknown):Save['slots'] {
  if(new Set(rounds.map(round=>round.id)).size!==rounds.length) return invalid();
  return {rounds};
 }
-const pointKinds=new Set(['start','roulette','blackjack','baccarat','videopoker','dice','slots','holdem','topup','withdraw','reset']);
+const pointKinds=new Set(['start','roulette','blackjack','baccarat','videopoker','dice','slots','holdem','topup','withdraw','reset','admin']);
 function balanceHistory(value:unknown):BalancePoint[] {
  if(!Array.isArray(value)||value.length>1000) return invalid();
  const points=value.map(value=>{
@@ -181,20 +181,22 @@ function balanceHistory(value:unknown):BalancePoint[] {
  if(new Set(points.map(point=>point.id)).size!==points.length) return invalid();
  return points;
 }
-/** Available and reserved chips; accepted but unsettled winnings are excluded. */
-function equity(save:Save):bigint {
- return save.balance+total(save.bets)+(save.blackjack.hand?.stake??0n)+(save.pending?.stake??0n)+(save.videopoker.hand?.stake??0n)+(save.holdem.hand?.stake??0n);
+export function reservedChips(save:Save):bigint {
+ return total(save.bets)+(save.blackjack.hand?.stake??0n)+(save.pending?.stake??0n)+(save.videopoker.hand?.stake??0n)+(save.holdem.hand?.stake??0n);
 }
 /** Record real wallet changes without turning every reservation into a loss. */
 export function recordBalance(previous:Save,next:Save,kind:Exclude<BalancePoint['kind'],'start'>,id:string=crypto.randomUUID()):Save {
  const date=new Date().toISOString();
- const history=previous.balanceHistory.length?previous.balanceHistory:[{id:crypto.randomUUID(),date,balance:equity(previous),kind:'start' as const}];
+ const history=previous.balanceHistory.length?previous.balanceHistory:[{id:crypto.randomUUID(),date,balance:previous.balance+reservedChips(previous),kind:'start' as const}];
  // A recovered/saved settlement can be seen again, but must not create another point.
  if(history.some(point=>point.id===id)) return {...next,balanceHistory:history};
- return {...next,balanceHistory:[...history,{id,date,balance:equity(next),kind}].slice(-1000)};
+ return {...next,balanceHistory:[...history,{id,date,balance:next.balance+reservedChips(next),kind}].slice(-1000)};
 }
 export function parseSave(raw:string):Save {
- const source=record(JSON.parse(raw));
+ return parseSaveValue(JSON.parse(raw));
+}
+export function parseSaveValue(value:unknown):Save {
+ const source=record(value);
  if(source.version!==1&&source.version!==2&&source.version!==3&&source.version!==4&&source.version!==5&&source.version!==6) return invalid();
  const version=source.version;
  if(typeof source.sound!=='boolean'||(source.autoSpin!==undefined&&typeof source.autoSpin!=='boolean')||(version!==1&&typeof source.autoSpin!=='boolean')||!Array.isArray(source.rounds)||source.rounds.length>10000) return invalid();
