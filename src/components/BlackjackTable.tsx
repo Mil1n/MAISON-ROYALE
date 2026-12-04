@@ -1,5 +1,5 @@
 import { StakePicker, type StakeSelection } from './StakePicker';
-import { StakeDock } from './StakeDock';
+import { StakeControls } from './StakeControls';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
 import { ArrowDownToLine, BarChart3, ChevronDown, Coins, Crown, History, Layers3, Play, Plus, ShieldCheck } from 'lucide-react';
@@ -217,12 +217,12 @@ export function BlackjackTable({ balance, hand, rounds, disabled, onDeal, onHit,
       <div className={hand ? 'bj-controls round-dock' : undefined}>
         {hand ? <div className="bj-actions-panel"><div className="bj-actions-note"><Layers3 size={19} aria-hidden="true" /><span>{animating ? 'Раздача карт…' : 'Ваш ход'}<small>{animating ? 'Дождитесь, пока карта ляжет на стол' : 'Постарайтесь набрать 21, не перебрав'}</small></span></div><div className="bj-actions"><button type="button" className="bj-action bj-action--gold" disabled={controlsDisabled} onClick={() => act(onHit)}><Plus size={17} aria-hidden="true" />Ещё</button><button type="button" className="bj-action" disabled={controlsDisabled} onClick={() => act(onStand)}><ShieldCheck size={16} aria-hidden="true" />Хватит</button><button type="button" className="bj-action" disabled={!canDouble} onClick={() => act(onDouble)}><Layers3 size={16} aria-hidden="true" />Удвоить</button></div><p className="bj-double-note">Удвоение доступно только на первых двух картах при достаточном балансе. После него выдаётся одна карта.</p></div>
           : <form onSubmit={deal} noValidate>
-            <StakeDock amount={selectedStake} error={error} disabled={controlsDisabled} options={
+            <StakeControls options={
               <StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }}
                 error={error} disabled={controlsDisabled} minimum={2n} step={2n} hint="Минимум 2 фишки · шаг 2"/>
             }>
               <button className="bj-deal" type="submit" disabled={controlsDisabled}><Play size={17} aria-hidden="true" />{animating ? 'Ход дилера…' : 'Раздать карты'}</button>
-            </StakeDock>
+            </StakeControls>
           </form>}
       </div>
     </section>

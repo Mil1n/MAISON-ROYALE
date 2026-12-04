@@ -1,0 +1,116 @@
+.controls-bar.stake-controls {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(12px, 2vw, 23px);
+  padding: clamp(13px, 2.2vw, 24px);
+}
+
+.stake-options {
+  flex: 1 1 390px;
+  min-width: 0;
+  max-width: 720px;
+}
+
+.stake-options .baccarat-bets {
+  max-width: 440px;
+  margin-bottom: 12px;
+  padding-bottom: 0;
+}
+
+.stake-options .amount-controls { max-width: none; }
+.stake-options .custom-bet input { font-size: 16px; }
+
+.stake-action {
+  display: grid;
+  gap: 7px;
+  flex: 0 1 205px;
+  min-width: 0;
+}
+
+.stake-detail {
+  color: #c0cdb5;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.stake-controls .stake-action > button {
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  height: auto;
+  margin: 0;
+  padding: 8px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.stake-controls .stake-action > button > svg { flex-shrink: 0; }
+
+.stake-controls :is(button,input):focus-visible {
+  outline: 2px solid #ffe0a6;
+  outline-offset: 2px;
+}
+
+@media (max-width: 680px) {
+  .stake-action { flex-basis: 100%; }
+}
+
+.app-shell { --round-dock-gap: max(12px, env(safe-area-inset-bottom)); }
+@media (max-width: 520px) {
+  .app-shell { --round-dock-gap: max(8px, env(safe-area-inset-bottom)); }
+}
+
+.holdem-raise-options {
+  margin-top: 12px;
+}
+
+.holdem .holdem-raise-options summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 10px 0;
+  color: #dec895;
+}
+
+@media (max-width: 760px) {
+  .app-shell:has(.round-dock) { --round-dock-space: calc(172px + var(--round-dock-gap)); padding-bottom: var(--round-dock-space); }
+  .app-shell:has(.round-dock) .toast { bottom: var(--round-dock-space); }
+  .app-shell:has(.holdem-raise-options[open]) { --round-dock-space: calc(300px + var(--round-dock-gap)); }
+
+  .app-shell .round-dock:is(.bj-controls,.holdem-controls,.vp-draw-controls) {
+    position: fixed;
+    z-index: 20;
+    bottom: var(--round-dock-gap);
+    left: 50%;
+    width: calc(100% - 16px);
+    max-height: 58dvh;
+    overflow: auto;
+    padding: 10px;
+    transform: translateX(-50%);
+    border: 1px solid #c1a36985;
+    border-radius: 12px;
+    background: #0d251e;
+    box-shadow: 0 6px 32px #000a;
+    overscroll-behavior: contain;
+  }
+
+  .round-dock .bj-actions-panel { display: grid; gap: 8px; }
+  .round-dock .bj-actions { width: 100%; margin: 0; gap: 6px; }
+  .round-dock .bj-actions-note small,
+  .round-dock .bj-double-note { display: none; }
+  .round-dock .bj-actions .bj-action { flex: 1 1 0; min-width: 0; padding-inline: 5px; }
+
+  .round-dock.vp-draw-controls > p { margin-bottom: 8px; }
+  .round-dock.vp-draw-controls > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .video-poker .round-dock.vp-draw-controls button { min-height: 44px; padding: 6px; }
+  .round-dock.vp-draw-controls button > span { display: none; }
+
+  .round-dock .holdem-action-heading { margin-bottom: 8px; }
+  .round-dock .holdem-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .round-dock .holdem-actions > button:last-child { grid-column: auto; }
+  .round-dock .holdem-raise-options { margin-top: 4px; }
+  .round-dock .holdem-raise { margin-top: 0; }
+  .round-dock .holdem-retry { margin-top: 8px; padding: 6px 10px; }
+}

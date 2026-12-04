@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDownToLine, ArrowUpFromLine, ArrowLeft, ChevronDown, CircleHelp, Coins, History, Plus, RotateCcw, ShieldCheck, Sparkles, Trash2, Undo2, Volume2, VolumeX, X, BarChart3, ArrowUpRight, SlidersHorizontal } from 'lucide-react';
 import { ProfileIcon, ProfilePicker, ProfileAdmin } from './components/ProfilePanel';
 import { GameLobby } from './components/GameLobby';
-import { StakeDock } from './components/StakeDock';
+import { StakeControls } from './components/StakeControls';
 import { StakePicker, type StakeSelection } from './components/StakePicker';
 import { BettingTable } from './components/BettingTable';
 import { Wheel } from './components/Wheel';
@@ -148,7 +148,6 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
  const durationScale=save.animationSpeed==='slow'?1.5:save.animationSpeed==='fast'?.6:1;
  const displayedBalance=save.balance-blackjackPayout-baccaratPayout-addedPayout;
  const auto=useAutoSpin(!inLobby&&save.activeGame==='roulette'&&save.autoSpin&&save.bets.length>0&&!spinning&&!modal,spin);
- const selectedAmount=rouletteStake.mode==='allin'?save.balance:parseMoneyInput(rouletteStake.value);
  const dialogRef=useRef<HTMLElement>(null);
  const dialogOpen=modal!==null;
  useEffect(()=>{
@@ -209,14 +208,19 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
   busy.current=true;setSpinning(true);setResult(null);setRotation(r=>nextRotation(r));setBallPocket(number);
   sound('spin',s.sound);
   timeout.current=setTimeout(finish,SPIN_DURATION*durationScale*1000+200);
-  if(window.matchMedia('(max-width: 760px)').matches){
-   document.querySelector('#roulette-panel .wheel-wrap')?.scrollIntoView({block:'center'});
+  const wheel=document.querySelector('#roulette-panel .wheel-wrap');
+  if(wheel&&(window.matchMedia('(max-width: 760px)').matches||wheel.getBoundingClientRect().top<0)){
+   wheel.scrollIntoView({block:'center'});
   }
  }
  function focusBets(){
   const field=document.getElementById('roulette-bets');
   field?.scrollIntoView({block:'center'});
   field?.focus({preventScroll:true});
+ }
+ function showRound(game:Save['activeGame']){
+  const table=document.getElementById(`${game}-panel`);
+  if(table&&table.getBoundingClientRect().top<0)table.scrollIntoView({block:'start'});
  }
  function canNavigate(s:Save){
   return !busy.current&&!blackjackBusy.current&&!baccaratBusy.current&&!addedBusy.current&&!hasActiveHand(s);
@@ -237,19 +241,20 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
   commit({...s,screen:'lobby'});
  }
  function saveBlackjackTurn(s:Save,turn:{hand:BJHand|null;round:BJRound|null},reserved:bigint){
-  if(reserved<0n||reserved>s.balance)return;
+  if(reserved<0n||reserved>s.balance)return false;
   const balance=s.balance-reserved+(turn.round?.payout??0n);
   const blackjack={hand:turn.hand,rounds:turn.round?[turn.round,...s.blackjack.rounds].slice(0,10000):s.blackjack.rounds};
   const next:Save={...s,balance,blackjack,activeGame:'blackjack'};
-  if(!commit(turn.round?recordBalance(s,next,'blackjack',turn.round.id):next,true))return;
+  if(!commit(turn.round?recordBalance(s,next,'blackjack',turn.round.id):next,true))return false;
   if(turn.round){blackjackResult.current=turn.round;setBlackjackPayout(turn.round.payout);setToast('');}
   else sound('chip',s.sound);
+  return true;
  }
  function dealBlackjack(stake:bigint){
   const s=getSave();if(busy.current||hasActiveHand(s)||s.activeGame!=='blackjack')return;
   if(!isBlackjackStake(stake)){setToast('Для блэкджека выберите ставку от 2 фишек, кратную 2.');return;}
   if(stake>s.balance){setToast('Недостаточно фишек для этой ставки.');return;}
-  saveBlackjackTurn(s,startBlackjack(stake),stake);
+  if(saveBlackjackTurn(s,startBlackjack(stake),stake))showRound('blackjack');
  }
  function actBlackjack(action:'hit'|'stand'|'double'){
   const s=getSave(),h=s.blackjack.hand;if(busy.current||!h||s.activeGame!=='blackjack')return;
@@ -265,6 +270,7 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
   const next:Save={...s,balance:s.balance-stake+round.payout,baccarat:{rounds:[round,...s.baccarat.rounds].slice(0,10000)}};
   if(!commit(recordBalance(s,next,'baccarat',round.id),true))return;
   baccaratResult.current=round;setBaccaratPayout(round.payout);setToast('');
+  showRound('baccarat');
  }
  function revealAdded(s:Save,next:Save,game:AddedGame,round:Settlement){
   if(!commit(recordBalance(s,next,game,round.id),true))return false;
@@ -274,7 +280,12 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
  function dealVideoPoker(stake:bigint){
   const s=getSave();if(busy.current||hasActiveHand(s)||s.activeGame!=='videopoker')return;
   if(!isVideoPokerStake(stake)||stake>s.balance){setToast('Выберите положительную целую ставку в пределах баланса.');return;}
-  try{const hand=startVideoPoker(stake);if(commit({...s,balance:s.balance-stake,videopoker:{...s.videopoker,hand}},true))sound('chip',s.sound);}catch(error){gameError(error);}
+  try{
+   const hand=startVideoPoker(stake);
+   if(!commit({...s,balance:s.balance-stake,videopoker:{...s.videopoker,hand}},true))return;
+   sound('chip',s.sound);
+   showRound('videopoker');
+  }catch(error){gameError(error);}
  }
  function drawPoker(held:number[]){
   const s=getSave(),h=s.videopoker.hand;if(!h||s.activeGame!=='videopoker')return;
@@ -290,6 +301,7 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
    if(revealAdded(s,next,'slots',round)){
     onAddedPresentation(true);
     sound('spin',s.sound);
+    showRound('slots');
    }
   }catch(error){gameError(error);}
  }
@@ -299,7 +311,13 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
   try{
    const turn=startHoldem(buyin,s.holdem.rounds.length?(s.holdem.rounds[0].dealer+1)%3:0);
    const next:Save={...s,balance:s.balance-buyin+(turn.round?.payout??0n),holdem:{hand:turn.hand,rounds:turn.round?[turn.round,...s.holdem.rounds].slice(0,10000):s.holdem.rounds}};
-   if(turn.round)revealAdded(s,next,'holdem',turn.round);else if(commit(next,true))sound('chip',s.sound);
+   if(turn.round){
+    if(!revealAdded(s,next,'holdem',turn.round))return;
+   }else{
+    if(!commit(next,true))return;
+    sound('chip',s.sound);
+   }
+   showRound('holdem');
   }catch(error){gameError(error);}
  }
  function playHoldem(action?:HoldemAction){
@@ -379,7 +397,7 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
     </section>
  {save.activeGame==='roulette'?<div id="roulette-panel" role="tabpanel" aria-labelledby="roulette-tab"><section className="casino-table"><div className="table-topline"><span><span className="live-dot"/> СТОЛ № 01 <i/> AMERICAN ROULETTE</span><span className="table-limit">СТАВКИ ОТ 1 · ВЫПЛАТА ДО 35:1</span></div><div className="play-layout"><Wheel durationScale={durationScale} soundEnabled={save.sound} pocket={ballPocket} rotation={rotation} spinning={spinning} onComplete={()=>{if(busy.current)finish();}} result={result}/><div className="bet-area"><div className="bet-area-header"><span>{spinning?'СТАВКИ ЗАКРЫТЫ':'ДЕЛАЙТЕ ВАШИ СТАВКИ'}</span><span className="subtle">{spinning?'Колесо вращается…':'Выберите сумму и поле'}</span></div>
  <div className={`auto-spin-bar ${auto.seconds!==null?'counting':''}`}><label className="auto-switch"><input type="checkbox" checked={save.autoSpin} disabled={spinning||gameAnimating} onChange={e=>commit({...getSave(),autoSpin:e.target.checked})}/><span className="switch-track"/><span>Автозапуск · 7 сек</span></label><span className="countdown" role="timer" aria-label="До автоматического вращения">{spinning?'Идёт вращение':auto.seconds!==null?<>Старт через <strong>{auto.seconds}</strong> сек</>:save.autoSpin?(save.bets.length?'Отсчёт приостановлен':'Отсчёт после первой ставки'):'Ручной запуск'}</span></div><BettingTable bets={displayedBets} place={place} disabled={spinning||gameAnimating} result={result}/><div className="bet-tools"><button onClick={undo} disabled={spinning||!save.bets.length}><Undo2 size={15}/> Отменить <span className="desktop-only">последнюю ставку</span></button><button onClick={clear} disabled={spinning||!save.bets.length}><Trash2 size={14}/> Очистить <span className="desktop-only">ставки</span></button><button onClick={repeat} disabled={spinning||!save.lastBets.length}><RotateCcw size={14}/> Повторить ставку</button></div><div className="last-results"><span>ПОСЛЕДНИЕ ЧИСЛА</span><div className="results-list">{rounds.length?rounds.slice(0,20).map((r,i)=><span key={r.id} className={`result-number ${color(r.number)} ${i===0?'latest':''}`}>{r.number}</span>):<span className="empty-results">История начнётся с первого вращения</span>}</div></div></div></div>
- <StakeDock amount={selectedAmount} label="Фишка" detail={stake>0n?`${readableMoney(stake)} на поле`:undefined} disabled={spinning||gameAnimating}
+ <StakeControls detail={`${readableMoney(stake)} фишек на поле`}
   options={<StakePicker selection={rouletteSelection} balance={save.balance} disabled={spinning||gameAnimating}
    onChange={next=>{setRouletteStake(next);if(next.mode!=='custom')sound('chip',save.sound);}}
    hint="Выберите фишку и нажмите на нужную ячейку поля."/>}>
@@ -388,7 +406,7 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
     <RotateCcw size={19} className={spinning?'rotating':''}/>{spinning?'Вращение…':'Крутить'}
    </motion.button>:
    <button type="button" className="spin-button" onClick={focusBets}>К ставкам</button>}
- </StakeDock></section>
+ </StakeControls></section>
  <section className="lower-grid"><div className="session-card"><div className="section-heading"><span><BarChart3 size={17}/> Ваша игровая сессия</span><button onClick={()=>setModal('stats')}>Вся статистика →</button></div><div className="session-stats"><div><span>Всего вращений</span><strong>{rounds.length}</strong></div><div><span>Победных раундов</span><strong>{rounds.filter(r=>r.net>0n).length}</strong></div><div><span>Чистый результат</span><strong className={net>0n?'positive':net<0n?'negative':''}>{net>0n?'+':''}{readableMoney(net)} <small>фишек</small></strong></div></div></div><div className="history-card"><History size={24}/><div><h3>У каждой ставки своя история</h3><p>Все ваши раунды — в одном месте</p></div><button className="icon-button" aria-label="Открыть историю ставок" onClick={()=>setModal('history')}>→</button></div></section>
  </div>:save.activeGame==='blackjack'?<div id="blackjack-panel" role="tabpanel" aria-labelledby="blackjack-tab"><BlackjackTable durationScale={durationScale} onPresentationChange={onBlackjackPresentation} onRoundRevealed={onBlackjackRevealed} balance={displayedBalance} hand={save.blackjack.hand} rounds={save.blackjack.rounds} disabled={spinning||gameAnimating} onDeal={dealBlackjack} onHit={()=>actBlackjack('hit')} onStand={()=>actBlackjack('stand')} onDouble={()=>actBlackjack('double')}/></div>:save.activeGame==='baccarat'?<div id="baccarat-panel" role="tabpanel" aria-labelledby="baccarat-tab"><BaccaratTable durationScale={durationScale} balance={displayedBalance} rounds={save.baccarat.rounds} disabled={spinning||gameAnimating} onDeal={dealBaccarat} onPresentationChange={onBaccaratPresentation} onRoundRevealed={onBaccaratRevealed}/></div>:save.activeGame==='videopoker'?<div id="videopoker-panel" role="tabpanel" aria-labelledby="videopoker-tab"><VideoPokerTable balance={displayedBalance} hand={save.videopoker.hand} rounds={save.videopoker.rounds} disabled={spinning||gameAnimating} durationScale={durationScale} onDeal={dealVideoPoker} onDraw={drawPoker} onPresentationChange={onAddedPresentation} onRoundRevealed={onAddedRevealed}/></div>:save.activeGame==='slots'?<div id="slots-panel" role="tabpanel" aria-labelledby="slots-tab"><SlotTable balance={displayedBalance} rounds={save.slots.rounds} disabled={spinning||gameAnimating} durationScale={durationScale} revealId={slotRevealId} onSpin={spinSlots} onRoundRevealed={onAddedRevealed}/></div>:<div id="holdem-panel" role="tabpanel" aria-labelledby="holdem-tab"><HoldemTable balance={displayedBalance} hand={save.holdem.hand} rounds={save.holdem.rounds} disabled={spinning||gameAnimating} durationScale={durationScale} onStart={dealHoldem} onAction={playHoldem} onBot={()=>playHoldem()} onPresentationChange={onAddedPresentation} onRoundRevealed={onAddedRevealed}/></div>}
    </>}

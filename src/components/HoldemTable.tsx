@@ -1,5 +1,5 @@
 import { StakePicker, type StakeSelection } from './StakePicker';
-import { StakeDock } from './StakeDock';
+import { StakeControls } from './StakeControls';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cardLabel, cardRank, cardSuit, type Card } from '../blackjack';
@@ -214,12 +214,12 @@ export function HoldemTable({ balance, hand, rounds, disabled, durationScale = 1
         </details>}
         {!animating && hand.actor !== 0 && <button className="holdem-retry" type="button" onClick={() => { botAttempt.current = ''; setRetry(value => value + 1); }}>Продолжить ход соперника</button>}
       </> : <form onSubmit={start}>
-        <StakeDock amount={selectedBuyin} label="Бай-ин" error={error} disabled={disabled || animating} options={
+        <StakeControls options={
           <StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }}
             error={error} disabled={disabled || animating} minimum={200n} extraChip={200n} label="БАЙ-ИН В РАЗДАЧУ" hint="От 200 фишек · блайнды 10 / 20"/>
         }>
           <button className="holdem-start-button" type="submit" disabled={disabled || animating}>{animating ? 'Раздача продолжается…' : 'Сесть за стол'}</button>
-        </StakeDock>
+        </StakeControls>
       </form>}
       {hand && error && <p className="holdem-error" role="alert">{error}</p>}</div>
     </section>

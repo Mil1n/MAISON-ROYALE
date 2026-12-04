@@ -1,5 +1,5 @@
 import { StakePicker, type StakeSelection } from './StakePicker';
-import { StakeDock } from './StakeDock';
+import { StakeControls } from './StakeControls';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cardLabel, cardRank, cardSuit, type Card } from '../blackjack';
@@ -60,12 +60,12 @@ export function VideoPokerTable({balance,hand,rounds,disabled,durationScale=1,on
     </div>
    </div>
    {!hand&&<form onSubmit={deal}>
-     <StakeDock amount={selected} error={error} disabled={locked} options={
+     <StakeControls options={
        <StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }}
          error={error} disabled={locked} hint="От 1 фишки · обмен карт входит в ставку"/>
      }>
        <button className="vp-gold vp-deal" type="submit" disabled={locked}>{animating?'Раздаём карты…':'Раздать 5 карт'}</button>
-     </StakeDock>
+     </StakeControls>
    </form>}
   </section>
   <section className="vp-session" aria-label="Статистика видеопокера"><h3>Ваша сессия в видеопокере</h3><div><p><span>Раздач</span><strong>{visibleRounds.length}</strong></p><p><span>Сыгравших комбинаций</span><strong>{visibleRounds.filter(round=>round.payout>0n).length}</strong></p><p><span>Чистый результат</span><strong className={net>0n?'positive':net<0n?'negative':''}>{net>0n?'+':''}{money(net)}</strong></p></div></section>
