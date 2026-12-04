@@ -1,4 +1,5 @@
 import { StakePicker, type StakeSelection } from './StakePicker';
+import { StakeDock } from './StakeDock';
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { History, RotateCw } from 'lucide-react';
@@ -144,10 +145,15 @@ export function SlotTable({ balance, rounds, disabled, durationScale, revealId, 
               )}
             </div>
           </div>
-          <form className="slots-controls" onSubmit={submit} noValidate>
-            <StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }} error={error} disabled={controlsDisabled} extraChip={20n} hint="От 1 фишки"/><button type="submit" className="slots-spin" aria-disabled={controlsDisabled}>
-              <RotateCw aria-hidden="true" size={19} /> {spinning ? 'Вращение…' : 'Крутить'}
-            </button>
+          <form onSubmit={submit} noValidate>
+            <StakeDock amount={parsedAmount} error={error} disabled={controlsDisabled} options={
+              <StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }}
+                error={error} disabled={controlsDisabled} extraChip={20n} hint="От 1 фишки"/>
+            }>
+              <button type="submit" className="slots-spin" aria-disabled={controlsDisabled}>
+                <RotateCw aria-hidden="true" size={19} /> {spinning ? 'Вращение…' : 'Крутить'}
+              </button>
+            </StakeDock>
           </form>
         </section>
         <SlotPaytable />

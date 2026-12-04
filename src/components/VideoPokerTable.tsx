@@ -1,8 +1,9 @@
 import { StakePicker, type StakeSelection } from './StakePicker';
+import { StakeDock } from './StakeDock';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cardLabel, cardRank, cardSuit, type Card } from '../blackjack';
-import { isVideoPokerStake, VIDEO_POKER_PAYTABLE, type VideoPokerHand, type VideoPokerRound } from '../videoPoker';
+import { isVideoPokerStake, videoPokerCombinationCards, VIDEO_POKER_PAYTABLE, type VideoPokerHand, type VideoPokerRound } from '../videoPoker';
 import { money, parseMoneyInput } from '../game';
 import '../videoPoker.css';
 
@@ -32,6 +33,7 @@ export function VideoPokerTable({balance,hand,rounds,disabled,durationScale=1,on
  },[key]);
  useEffect(()=>()=>{timers.current.forEach(clearTimeout);clearTimeout(fallback.current);if(busy.current)callbacks.current.onPresentationChange?.(false);},[]);
  const visibleLast=!hand&&last&&presentation.id===last.id&&presentation.round&&!animating?last:null;
+ const combination = visibleLast ? videoPokerCombinationCards(visibleLast) : [];
  const visibleRounds=!hand&&last&&!visibleLast?rounds.filter(round=>round.id!==last.id):rounds;
  const locked=disabled||animating,selected=parseMoneyInput(selection.value),net=visibleRounds.reduce((sum,round)=>sum+round.net,0n);
  function act(action:()=>void){if(locked||busy.current)return;setBusy(true);fallback.current=setTimeout(()=>setBusy(false),250);try{action();}catch(cause){clearTimeout(fallback.current);setBusy(false);throw cause;}}
@@ -44,17 +46,27 @@ export function VideoPokerTable({balance,hand,rounds,disabled,durationScale=1,on
     <div className="vp-felt"><div className="vp-inscription" aria-hidden="true"><span>MAISON ROYALE</span><strong>JACKS OR BETTER</strong><small>ПЯТЬ КАРТ · ОДИН ОБМЕН · ВАШ ВЫБОР</small></div>
      <div className="vp-cards" aria-label="Ваши пять карт">{shown.map((card,index)=>{
       const suit=card===null?'':cardSuit(card),red=suit==='♥'||suit==='♦';
-      return <button key={index} type="button" className={`vp-card-choice ${held.includes(index)?'is-held':''}`} disabled={!hand||locked||card===null} aria-pressed={held.includes(index)} aria-label={card===null?`Карта ${index+1}: ожидает раздачи`:`${cardLabel(card)} — ${held.includes(index)?'удерживается':'нажмите, чтобы удержать'}`} onClick={()=>toggle(index)}>
+      const inCombination = card !== null && combination.includes(card);
+      const selectedForDraw = held.includes(index);
+      const label = card === null ? `Место для карты ${index + 1}` : cardLabel(card);
+      return <button key={index} type="button" className={`vp-card-choice ${selectedForDraw?'is-held':''} ${inCombination?'is-combination':''}`} disabled={!hand||locked||card===null} aria-pressed={hand ? selectedForDraw : undefined} aria-label={inCombination ? `${label} · в комбинации` : label} onClick={()=>toggle(index)}>
        <motion.span key={`${presentation.id}-${index}-${card}`} className={`vp-card ${card===null?'vp-card--back':red?'vp-card--red':''}`} initial={card===null||reduced?false:{opacity:0,y:-22,rotateY:-65}} animate={{opacity:1,y:0,rotateY:0}} transition={{duration:reduced?0:.32*scale,ease:'easeOut'}}>
         {card===null?<span className="vp-card__back" aria-hidden="true">MR</span>:<><span className="vp-card__corner" aria-hidden="true"><b>{cardRank(card)}</b>{suit}</span><span className="vp-card__suit" aria-hidden="true">{suit}</span><span className="vp-card__corner vp-card__corner--bottom" aria-hidden="true"><b>{cardRank(card)}</b>{suit}</span></>}
-       </motion.span><span className="vp-hold">{held.includes(index)?'ДЕРЖАТЬ':hand?'ВЫБРАТЬ':'—'}</span>
+       </motion.span><span className="vp-hold">{selectedForDraw?'ДЕРЖАТЬ':hand?'ВЫБРАТЬ':inCombination?'В КОМБИНАЦИИ':''}</span>
       </button>;
      })}</div>
      <div className="vp-settlement" aria-live="polite">{animating?<p>Раздаём карты по очереди…<small>Итог появится, когда все карты лягут на стол</small></p>:hand?<p>Какие карты оставим?<small>Нажмите на карты для удержания. Остальные заменятся один раз.</small></p>:visibleLast?<div className="vp-result"><span>{VIDEO_POKER_PAYTABLE[visibleLast.category].label}</span><strong className={visibleLast.net>0n?'positive':visibleLast.net<0n?'negative':''}>{visibleLast.net>0n?'+':''}{money(visibleLast.net)} <small>фишек</small></strong><small>Возврат: {money(visibleLast.payout)} · Ставка: {money(visibleLast.stake)}</small></div>:<p>Валеты и выше — уже результат<small>Сделайте ставку и получите пять карт</small></p>}</div>
-     {hand&&<div className="vp-draw-controls"><p>В игре: <strong>{money(hand.stake)}</strong> фишек <span>Удержано: {held.length} из 5</span></p><div><button type="button" disabled={locked} onClick={()=>setHeld(held.length===5?[]:[0,1,2,3,4])}>{held.length===5?'Снять удержание':'Удержать все'}</button><button className="vp-gold" type="button" disabled={locked} onClick={()=>act(()=>onDraw(held))}>{held.length===5?'Оставить все карты':`Обменять ${5-held.length} карт`} <span>→</span></button></div></div>}
+     {hand&&<div className="vp-draw-controls round-dock"><p>В игре: <strong>{money(hand.stake)}</strong> фишек <span>Удержано: {held.length} из 5</span></p><div><button type="button" disabled={locked} onClick={()=>setHeld(held.length===5?[]:[0,1,2,3,4])}>{held.length===5?'Снять удержание':'Удержать все'}</button><button className="vp-gold" type="button" disabled={locked} onClick={()=>act(()=>onDraw(held))}>{held.length===5?'Оставить все карты':`Обменять ${5-held.length} карт`} <span>→</span></button></div></div>}
     </div>
    </div>
-   {!hand&&<form className="vp-controls" onSubmit={deal}><StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }} error={error} disabled={locked} hint="От 1 фишки · обмен карт входит в ставку"/><button className="vp-gold vp-deal" disabled={locked}>{animating?'Раздаём карты…':'Раздать 5 карт'} <span>→</span></button></form>}
+   {!hand&&<form onSubmit={deal}>
+     <StakeDock amount={selected} error={error} disabled={locked} options={
+       <StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }}
+         error={error} disabled={locked} hint="От 1 фишки · обмен карт входит в ставку"/>
+     }>
+       <button className="vp-gold vp-deal" type="submit" disabled={locked}>{animating?'Раздаём карты…':'Раздать 5 карт'}</button>
+     </StakeDock>
+   </form>}
   </section>
   <section className="vp-session" aria-label="Статистика видеопокера"><h3>Ваша сессия в видеопокере</h3><div><p><span>Раздач</span><strong>{visibleRounds.length}</strong></p><p><span>Сыгравших комбинаций</span><strong>{visibleRounds.filter(round=>round.payout>0n).length}</strong></p><p><span>Чистый результат</span><strong className={net>0n?'positive':net<0n?'negative':''}>{net>0n?'+':''}{money(net)}</strong></p></div></section>
   <details className="vp-history"><summary>История видеопокера <span>{visibleRounds.length?`${visibleRounds.length} раздач`:'Пока нет раздач'}</span></summary>{visibleRounds.length?<div className="vp-history__scroll"><table><thead><tr><th>Время</th><th>Ставка</th><th>Комбинация</th><th>Итог</th></tr></thead><tbody>{visibleRounds.slice(0,100).map(round=><tr key={round.id}><td>{new Date(round.date).toLocaleString('ru-RU')}</td><td>{money(round.stake)}</td><td>{VIDEO_POKER_PAYTABLE[round.category].label}<small>{round.cards.map(cardLabel).join(' ')}</small></td><td className={round.net>0n?'positive':round.net<0n?'negative':''}>{round.net>0n?'+':''}{money(round.net)}<small>Возврат: {money(round.payout)}</small></td></tr>)}</tbody></table>{visibleRounds.length>100&&<p>Показаны последние 100 раздач. Полная история доступна в экспорте JSON.</p>}</div>:<p>Завершите первую раздачу — она появится здесь.</p>}</details>

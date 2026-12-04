@@ -10,6 +10,7 @@ export type BalancePoint = {id:string;date:string;balance:bigint;kind:'start'|'r
 type SaveVersion = 1 | 2 | 3 | 4 | 5 | 6;
 export type Save = {
  version:6;
+ screen?:'lobby'|'table';
  animationSpeed:'slow'|'normal'|'fast';
  balanceHistory:BalancePoint[];
  baccarat:{rounds:BaccaratRound[]};
@@ -227,6 +228,10 @@ export function parseSave(raw:string):Save {
  const unfinished=([['roulette',parsed.pending],['blackjack',parsed.blackjack.hand],['videopoker',parsed.videopoker.hand],['slots',dice.hand],['holdem',parsed.holdem.hand]] as const).filter(([,hand])=>hand!==null);
  if(unfinished.length>1) throw new Error('Нельзя сохранить одновременно два незавершённых раунда.');
  if(unfinished.length) parsed.activeGame=unfinished[0][0];
+ if(version===6&&source.screen!==undefined){
+  if(source.screen!=='lobby'&&source.screen!=='table') return invalid();
+  parsed.screen=unfinished.length?'table':source.screen;
+ }
  const ids=new Set(parsed.rounds.map(entry=>entry.id));
  if(ids.size!==parsed.rounds.length) return invalid();
  if(parsed.pending&&(parsed.bets.length||ids.has(parsed.pending.id))) throw new Error('Некорректный незавершённый раунд.');
@@ -245,7 +250,7 @@ export function recover(save:Save):Save {
 export function load():{save:Save;warning:string} {
  try {
   const raw=localStorage.getItem(KEY);
-  return {save:raw?recover(parseSave(raw)):initial(),warning:''};
+  return {save:raw?recover(parseSave(raw)):{...initial(),screen:'lobby'},warning:''};
  }catch {
   return {save:initial(),warning:'Не удалось прочитать сохранение. Используется новый баланс; исходные данные не изменены до следующего действия.'};
  }

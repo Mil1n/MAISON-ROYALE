@@ -1,4 +1,5 @@
 import { StakePicker, type StakeSelection } from './StakePicker';
+import { StakeDock } from './StakeDock';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cardLabel, cardRank, cardSuit, type Card } from '../blackjack';
@@ -112,7 +113,7 @@ export function BaccaratTable({ balance, rounds, disabled, durationScale = 1, on
         <div className="baccarat-hands">
           {(['player', 'banker'] as const).map(side => {
             const cards = side === 'player' ? player : banker;
-            return <section key={side} className={`baccarat-hand baccarat-hand--${side}`} aria-label={`Карты: ${labels[side]}`}>
+            return <section key={side} className={`baccarat-hand baccarat-hand--${side}${complete && current?.winner === side ? ' is-winner' : ''}`} aria-label={`Карты: ${labels[side]}`}>
               <div className="baccarat-hand__heading"><h3>{labels[side]}</h3><span aria-label={`Очки: ${cards.length ? baccaratValue(cards) : 'нет карт'}`}>{cards.length ? baccaratValue(cards) : '—'}</span></div>
               <div className="baccarat-cards">{cards.length ? cards.map((card, index) => <CardFace key={`${current?.id}-${index}`} card={card} durationScale={scale} reduced={reduced} />) : <><div className="baccarat-slot" aria-hidden="true">♠</div><div className="baccarat-slot" aria-hidden="true">♥</div></>}</div>
               <p>{side === 'banker' ? 'Победа: 0,95:1 · комиссия 5%' : 'Победа: 1:1 · при ничьей возврат'}</p>
@@ -128,10 +129,14 @@ export function BaccaratTable({ balance, rounds, disabled, durationScale = 1, on
             </motion.div> : <p className="baccarat-dealing">На чьей стороне девятка?<small>Выберите исход и сделайте ставку</small></p>}
         </div>
       </div>
-      <form className="baccarat-controls" onSubmit={deal}>
-        <fieldset disabled={controlsDisabled} className="baccarat-bets"><legend>НА КОГО СТАВИМ</legend>{options.map(option => <label key={option} className={`baccarat-bet ${bet === option ? 'is-selected' : ''}`}><input type="radio" name={`baccarat-${id}`} value={option} checked={bet === option} onChange={() => setBet(option)} /><span>{labels[option]}<small>{odds[option]}</small></span></label>)}</fieldset>
-        <StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }} error={error} disabled={controlsDisabled} minimum={20n} step={20n} extraChip={20n} hint="Минимум 20 фишек · шаг 20"/>
-        <button className="baccarat-deal" type="submit" disabled={controlsDisabled}>{animating ? 'Раздаём карты…' : 'Раздать карты'} <span>→</span></button>
+      <form onSubmit={deal}>
+        <StakeDock amount={chosen} label={labels[bet]} error={error} disabled={controlsDisabled} options={<>
+          <fieldset disabled={controlsDisabled} className="baccarat-bets"><legend>НА КОГО СТАВИМ</legend>{options.map(option => <label key={option} className={`baccarat-bet ${bet === option ? 'is-selected' : ''}`}><input type="radio" name={`baccarat-${id}`} value={option} checked={bet === option} onChange={() => setBet(option)} /><span>{labels[option]}<small>{odds[option]}</small></span></label>)}</fieldset>
+          <StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }}
+            error={error} disabled={controlsDisabled} minimum={20n} step={20n} extraChip={20n} hint="Минимум 20 фишек · шаг 20"/>
+        </>}>
+          <button className="baccarat-deal" type="submit" disabled={controlsDisabled}>{animating ? 'Раздаём карты…' : 'Раздать карты'}</button>
+        </StakeDock>
       </form>
     </section>
     <section className="baccarat-session" aria-label="Статистика баккары"><h3>Ваша сессия в баккаре</h3><div><p><span>Раздач</span><strong>{visibleRounds.length}</strong></p><p><span>Победных ставок</span><strong>{visibleRounds.filter(round => round.net > 0n).length}</strong></p><p><span>Чистый результат</span><strong className={net > 0n ? 'positive' : net < 0n ? 'negative' : ''}>{net > 0n ? '+' : ''}{money(net)}</strong></p></div></section>

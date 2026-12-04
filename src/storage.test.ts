@@ -18,6 +18,20 @@ const legacyWon=(id='legacy-win')=>({id,date,number:0,bets:[{id:'n:0',amount:100
 afterEach(()=>vi.unstubAllGlobals());
 
 describe('exact save serialization',()=>{
+ it('opens the lobby for a new player and remembers the chosen screen and table',()=>{
+  vi.stubGlobal('localStorage',{getItem:()=>null});
+  expect(load().save.screen).toBe('lobby');
+  for(const screen of ['lobby','table'] as const){
+   const save={...initial(),screen,activeGame:'slots' as const};
+   expect(parseSave(stringifySave(save))).toEqual(save);
+  }
+  expect(parseSave(stringifySave(initial())).screen).toBeUndefined();
+  expect(()=>parseSave(JSON.stringify({...wire(),screen:'unknown'}))).toThrow();
+ });
+ it('restores a pending spin to its table even if the save names the lobby',()=>{
+  const parsed=parseSave(stringifySave({...initial(),screen:'lobby',activeGame:'holdem',pending:won()}));
+  expect(recover(parsed)).toMatchObject({screen:'table',activeGame:'roulette',balance:13600n,pending:null});
+ });
  it('starts a version 6 save with a bigint balance under the existing storage key',()=>{
   expect(initial()).toEqual({version:6,animationSpeed:'normal',balanceHistory:[],baccarat:{rounds:[]},videopoker:{hand:null,rounds:[]},dice:{hand:null,rounds:[]},slots:{rounds:[]},holdem:{hand:null,rounds:[]},activeGame:'roulette',blackjack:{hand:null,rounds:[]},balance:10000n,bets:[],lastBets:[],rounds:[],sound:true,autoSpin:true,pending:null});
   expect(KEY).toBe('maison-royale-v1');

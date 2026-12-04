@@ -183,15 +183,6 @@
   font-size: 11px;
 }
 
-.slots-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(140px, .75fr);
-  align-items: end;
-  gap: 8px 24px;
-  padding: 15px clamp(16px, 3vw, 32px) 20px;
-  border-top: 1px solid var(--slots-border);
-  background: linear-gradient(#0c2821, #091d17);
-}
 
 .slots-spin {
   display: flex;
@@ -332,7 +323,6 @@
 
 .slots-history-line .slots-symbol { width: 27px; }
 
-.slots-settings { margin-top: 20px; }
 
 @media (max-width: 720px) {
   .slots-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -343,6 +333,5 @@
   .slots-machine-body { padding-inline: 15px; }
   .slots-reel-deck { padding: 5px; }
   .slots-reels { gap: 2px; }
-  .slots-controls { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .slots-spin { min-height: 46px; }
 }

@@ -1,0 +1,194 @@
+.game-lobby {
+  --lobby-gold: #e6ca8b;
+  --lobby-border: #bda36d4d;
+}
+
+.lobby-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(285px, 26vw, 370px);
+  overflow: hidden;
+  border: 1px solid var(--lobby-border);
+  border-radius: 17px;
+  background: #0b1c15;
+  box-shadow: 0 16px 40px #0004;
+}
+
+.lobby-hero-image,
+.lobby-hero::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lobby-hero-image {
+  object-fit: cover;
+  object-position: center 52%;
+}
+
+.lobby-hero::after {
+  content: '';
+  background: linear-gradient(90deg, #081910 2%, #081910e8 28%, #08191064 54%, transparent 76%);
+}
+
+.lobby-hero-copy {
+  padding: clamp(26px, 5vw, 75px);
+}
+
+.lobby-hero h1 {
+  margin: 0;
+  color: #fff0d6;
+  font: normal clamp(46px, 6.5vw, 90px) / .99 Georgia, serif;
+  letter-spacing: -.055em;
+}
+
+.lobby-hero h1 em {
+  color: var(--lobby-gold);
+  font-style: italic;
+}
+
+.lobby-hero p {
+  max-width: 290px;
+  margin: 19px 0 25px;
+  color: #c1cdb9;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.lobby-continue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 55px;
+  min-width: 185px;
+  padding: 9px 16px;
+  border: 1px solid #f3d9a1;
+  border-radius: 8px;
+  background: linear-gradient(158deg, #f0d7a1, #bf9a56);
+  color: #251e10;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lobby-continue small {
+  display: block;
+  margin-top: 2px;
+  color: #44351d;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.lobby-continue:hover {
+  background: linear-gradient(158deg, #fae3b2, #d6af6b);
+}
+
+.lobby-library {
+  margin-top: 28px;
+}
+
+.lobby-library h2 {
+  margin: 0 0 14px;
+  color: #eddfc2;
+  font-size: 19px;
+}
+
+.lobby-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lobby-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: end;
+  width: 100%;
+  min-height: 152px;
+  aspect-ratio: 2.45;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--lobby-border);
+  border-radius: 11px;
+  background: #173327;
+  text-align: left;
+  color: #fff4dc;
+  transition: border-color .2s ease;
+}
+
+.lobby-card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(0deg, #080d0cf5 1%, #080d0cc2 29%, transparent 66%);
+}
+
+.lobby-card img {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 48%;
+  transition: transform .24s ease;
+}
+
+.lobby-card[data-table='holdem'] img { object-position: center 63%; }
+
+.lobby-card:hover { border-color: var(--lobby-gold); }
+.lobby-card:hover img { transform: scale(1.045); }
+
+.lobby-card-label {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 16px;
+}
+
+.lobby-card-label strong,
+.lobby-card-label small { display: block; }
+.lobby-card-label strong { font-size: 18px; line-height: 1.2; }
+.lobby-card-label small { margin-top: 4px; color: #d3caaf; font-size: 11px; }
+.lobby-card-label svg { flex: none; color: var(--lobby-gold); }
+
+.lobby-card:focus-visible,
+.lobby-continue:focus-visible {
+  outline: 2px solid #ffe0aa;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .lobby-hero { min-height: 262px; align-items: end; }
+  .lobby-hero::after {
+    background: linear-gradient(90deg, #081910f0 1%, #08191080 58%, #0819100a),
+      linear-gradient(0deg, #081910ca, transparent 70%);
+  }
+  .lobby-hero-image { object-position: 63% center; }
+  .lobby-hero-copy { padding: 23px 20px; }
+  .lobby-hero p { margin: 12px 0 18px; font-size: 13px; max-width: 210px; }
+  .lobby-library { margin-top: 22px; }
+  .lobby-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .lobby-card { min-height: 132px; aspect-ratio: 1.6; }
+  .lobby-card-label { padding: 10px; }
+  .lobby-card-label strong { font-size: 14px; }
+  .lobby-card-label small { font-size: 10px; }
+  .lobby-card-label svg { width: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-card,
+  .lobby-card img { transition: none; }
+}

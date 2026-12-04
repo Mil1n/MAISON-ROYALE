@@ -10,11 +10,26 @@ export const isVideoPokerStake=(value:unknown):value is bigint=>typeof value==='
 function identity(value:{id:string;date:string;stake:bigint}):boolean {return typeof value.id==='string'&&value.id.length>0&&value.id.length<100&&typeof value.date==='string'&&Number.isFinite(Date.parse(value.date))&&isVideoPokerStake(value.stake);}
 function fiveCards(cards:readonly Card[]):boolean {return Array.isArray(cards)&&cards.length===5&&cards.every(validCard)&&new Set(cards).size===5;}
 function heldValid(held:readonly number[]):boolean {return Array.isArray(held)&&held.length<=5&&held.every(i=>Number.isInteger(i)&&i>=0&&i<5)&&new Set(held).size===held.length;}
+function rankCounts(cards:readonly Card[]):Map<number,number> {
+ const counts=new Map<number,number>();
+ for(const card of cards){
+  const rank=card%13;
+  counts.set(rank,(counts.get(rank)??0)+1);
+ }
+ return counts;
+}
+
+export function videoPokerCombinationCards({cards,category}:Pick<VideoPokerRound,'cards'|'category'>):readonly Card[] {
+ if(category==='loss')return [];
+ const groupSize=category==='jacksOrBetter'||category==='twoPair'?2:category==='three'?3:category==='four'?4:null;
+ if(groupSize===null)return cards;
+ const counts=rankCounts(cards);
+ return cards.filter(card=>counts.get(card%13)===groupSize);
+}
 
 export function evaluateVideoPoker(cards:readonly Card[],stake:bigint):Pick<VideoPokerRound,'category'|'payout'|'net'> {
  if(!fiveCards(cards)||!isVideoPokerStake(stake))throw new RangeError('Нужны пять разных карт и положительная целая ставка.');
- const ranks=cards.map(card=>card%13), sorted=[...ranks].sort((a,b)=>a-b), counts=new Map<number,number>();
- ranks.forEach(rank=>counts.set(rank,(counts.get(rank)??0)+1));
+ const sorted=cards.map(card=>card%13).sort((a,b)=>a-b), counts=rankCounts(cards);
  const groups=[...counts.values()].sort((a,b)=>b-a), flush=cards.every(card=>Math.floor(card/13)===Math.floor(cards[0]/13));
  // Ace can be low (A2345) or high (TJQKA), never wrap a middle straight.
  const royal=sorted.join(',')==='0,9,10,11,12';

@@ -1,5 +1,5 @@
 .video-poker { color:#e6dec7; }
-.vp-table { overflow:hidden; border:8px solid #402a1e; border-radius:17px; background:#0b3227; box-shadow:0 0 0 1px #aa875b66,inset 0 0 0 1px #d1b07966,0 20px 50px #0004; }
+.vp-table { overflow:hidden; border:8px solid #402a1e; border-radius:17px; background:#33253e; box-shadow:0 0 0 1px #aa875b66,inset 0 0 0 1px #d1b07966,0 20px 50px #0004; }
 .vp-topline { display:flex; justify-content:space-between; gap:12px; padding:18px 28px; border-bottom:1px solid #c2a66b38; color:#c5b78b; font-size:8px; letter-spacing:1.4px; }
 .vp-topline i { display:inline-block; width:5px; height:5px; margin-right:8px; border-radius:50%; background:#a2be8c; box-shadow:0 0 8px #96bb7377; }
 .vp-layout { display:grid; grid-template-columns:220px minmax(0,1fr); }
@@ -11,7 +11,7 @@
 .vp-paytable > div.is-winning { background:#d3b47117; color:#f5dfaa; }
 .vp-paytable > div.is-winning strong { color:#f5dfaa; }
 .vp-paytable > small { display:block; margin-top:16px; color:#8ca486; font-size:9px; line-height:1.7; }
-.vp-felt { min-width:0; padding:34px 32px 20px; background:radial-gradient(ellipse at 50% 30%,#23584066,transparent 70%),repeating-linear-gradient(45deg,#b8cdb602 0 1px,transparent 1px 4px); }
+.vp-felt { min-width:0; padding:34px 32px 20px; background:radial-gradient(ellipse at 50% 30%,#79558980,transparent 70%),repeating-linear-gradient(45deg,#b8cdb602 0 1px,transparent 1px 4px); }
 .vp-inscription { display:flex; flex-direction:column; align-items:center; gap:10px; margin:0 0 38px; text-align:center; }
 .vp-inscription > span { color:#a69b6d; font-size:8px; letter-spacing:4px; }
 .vp-inscription > strong { color:#e3c992; font-family:Georgia,serif; font-weight:400; font-size:clamp(22px,3vw,34px); letter-spacing:3px; }
@@ -29,6 +29,8 @@
 .vp-hold { display:grid; place-items:center; width:100%; min-height:26px; padding:5px 2px; border:1px solid #ac9c6844; border-radius:4px; color:#91a183; font-size:8px; letter-spacing:1px; }
 .vp-card-choice.is-held .vp-hold { border-color:#d5b87a; background:#d5b87a; color:#243422; }
 .vp-card-choice.is-held .vp-card { outline:2px solid #dbbd7a; outline-offset:3px; }
+.vp-card-choice.is-combination .vp-card { outline:2px solid #efd090; outline-offset:3px; }
+.vp-card-choice.is-combination .vp-hold { color:#f1d59d; border-color:#cdb17965; }
 .video-poker button:focus-visible { outline:2px solid #f3d59a; outline-offset:4px; }
 .vp-settlement { display:grid; place-items:center; min-height:139px; padding:20px 0 8px; text-align:center; }
 .vp-settlement > p { margin:0; color:#d3bf8b; font-size:13px; line-height:1.7; }
@@ -48,8 +50,6 @@
 .vp-gold > span { font-size:20px; font-weight:400; }
 .video-poker button:disabled:not(.vp-card-choice) { opacity:.45; cursor:not-allowed; }
 .vp-card-choice:disabled { cursor:default; }
-.vp-controls { display:flex; flex-wrap:wrap; gap:30px; align-items:flex-end; padding:24px 28px; border-top:1px solid #c2a66b38; background:#051f1790; }
-.vp-controls .chip-picker { flex:1; min-width:0; max-width:600px; }
 .vp-stake > label { display:block; margin-bottom:12px; color:#b6bf9e; font-size:8px; letter-spacing:1px; }
 .vp-presets { display:flex; gap:8px; margin-bottom:10px; }
 .vp-presets > button { flex:1; min-height:40px; padding:7px 10px; border:1px solid #c9b77c44; border-radius:4px; background:#153a2b; color:#b8c3a4; font-size:10px; }
@@ -104,7 +104,6 @@
  .vp-draw-controls > div { flex-direction:column; gap:12px; }
  .vp-paytable { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px; padding:22px 17px; }
  .vp-paytable > div { font-size:9px; }
- .vp-controls { display:block; padding:22px 17px; }
  .vp-deal { width:100%; margin:22px 0 0; }
  .vp-presets > button,.vp-input > button { min-height:44px; }
  .vp-error { margin-top:14px; }

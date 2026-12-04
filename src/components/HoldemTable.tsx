@@ -1,4 +1,5 @@
 import { StakePicker, type StakeSelection } from './StakePicker';
+import { StakeDock } from './StakeDock';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cardLabel, cardRank, cardSuit, type Card } from '../blackjack';
@@ -204,12 +205,22 @@ export function HoldemTable({ balance, hand, rounds, disabled, durationScale = 1
         <div className="holdem-settlement" aria-live="polite">{complete && last ? <motion.div className="holdem-result" initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}><span>{last.street === 'fold' ? `${last.seats[last.winners[0]].name}: победа без вскрытия` : `Победитель${last.winners.length > 1 ? 'и' : ''}: ${last.winners.map(winner => last.seats[winner].name).join(', ')}`}</span><strong className={last.net > 0n ? 'positive' : last.net < 0n ? 'negative' : ''}>{last.net > 0n ? '+' : ''}{money(last.net)} <small>фишек</small></strong><small>В кошелёк: {money(last.payout)} · Бай-ин: {money(last.stake)}</small></motion.div> : <p>{animating ? botWaiting ? 'Соперник выбирает действие…' : 'Карты ложатся на стол…' : hand ? hand.actor === 0 ? 'Ваш ход: чек, колл, рейз или пас' : 'Очередь соперника' : 'Садитесь за стол с двумя соперниками'}</p>}</div>
       </div>
 
-      <div className="holdem-controls">{hand && legal ? <>
+      <div className={hand ? 'holdem-controls round-dock' : undefined}>{hand && legal ? <>
         <div className="holdem-action-heading"><span>{heroTurn ? 'ВАШ ХОД' : 'РАЗДАЧА ПРОДОЛЖАЕТСЯ'}</span><span>Текущая ставка: <b>{money(hand.bet)}</b> · Для колла: <b>{money(legal.callAmount)}</b></span></div>
         <div className="holdem-actions"><button type="button" disabled={!heroTurn || !legal.canFold} onClick={() => execute(() => onAction({ type: 'fold' }))}>Пас</button>{legal.canCheck ? <button className="holdem-action-gold" type="button" disabled={!heroTurn} onClick={() => execute(() => onAction({ type: 'check' }))}>Чек</button> : <button className="holdem-action-gold" type="button" disabled={!heroTurn || !legal.canCall} onClick={() => execute(() => onAction({ type: 'call' }))}>Колл {money(legal.callAmount)}{legal.callAmount === hand.seats[0].stack ? ' · олл-ин' : ''}</button>}<button type="button" disabled={!heroTurn || !legal.canRaise} onClick={() => execute(() => onAction({ type: 'raise', amount: legal.maxRaiseTo }))}>Олл-ин {money(legal.maxRaiseTo)}</button></div>
-        <form className="holdem-raise" onSubmit={event => { event.preventDefault(); if (heroTurn && validRaise && selectedRaise !== null) execute(() => onAction({ type: 'raise', amount: selectedRaise })); }}><label htmlFor={`${id}-raise`}>Рейз до <input id={`${id}-raise`} type="text" inputMode="numeric" autoComplete="off" disabled={!heroTurn || !legal.canRaise} value={raiseTo} onChange={event => setRaiseTo(event.target.value)} aria-describedby={`${id}-raise-hint`} /></label><button type="submit" disabled={!heroTurn || !validRaise}>Повысить</button><p id={`${id}-raise-hint`}>{legal.canRaise ? <>Минимум до {money(legal.minRaiseTo)} · максимум до {money(legal.maxRaiseTo)}. Сумма включает уже поставленные фишки на этой улице.</> : 'Повышение недоступно. Дождитесь своего хода или выберите чек, колл либо пас.'}</p></form>
+        {heroTurn && legal.canRaise && <details className="holdem-raise-options">
+          <summary>Своя сумма повышения</summary>
+          <form className="holdem-raise" onSubmit={event => { event.preventDefault(); if (heroTurn && validRaise && selectedRaise !== null) execute(() => onAction({ type: 'raise', amount: selectedRaise })); }}><label htmlFor={`${id}-raise`}>Рейз до <input id={`${id}-raise`} type="text" inputMode="numeric" autoComplete="off" disabled={!heroTurn || !legal.canRaise} value={raiseTo} onChange={event => setRaiseTo(event.target.value)} aria-describedby={`${id}-raise-hint`} /></label><button type="submit" disabled={!heroTurn || !validRaise}>Повысить</button><p id={`${id}-raise-hint`}>{legal.canRaise ? <>Минимум до {money(legal.minRaiseTo)} · максимум до {money(legal.maxRaiseTo)}. Сумма включает уже поставленные фишки на этой улице.</> : 'Повышение недоступно. Дождитесь своего хода или выберите чек, колл либо пас.'}</p></form>
+        </details>}
         {!animating && hand.actor !== 0 && <button className="holdem-retry" type="button" onClick={() => { botAttempt.current = ''; setRetry(value => value + 1); }}>Продолжить ход соперника</button>}
-      </> : <form className="holdem-start" onSubmit={start}><StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }} error={error} disabled={disabled || animating} minimum={200n} extraChip={200n} label="БАЙ-ИН В РАЗДАЧУ" hint="От 200 фишек · блайнды 10 / 20"/><button className="holdem-start-button" type="submit" disabled={disabled || animating}>{animating ? 'Раздача продолжается…' : 'Сесть за стол'} <span>→</span></button></form>}
+      </> : <form onSubmit={start}>
+        <StakeDock amount={selectedBuyin} label="Бай-ин" error={error} disabled={disabled || animating} options={
+          <StakePicker selection={selection} balance={balance} onChange={next => { setSelection(next); setError(''); }}
+            error={error} disabled={disabled || animating} minimum={200n} extraChip={200n} label="БАЙ-ИН В РАЗДАЧУ" hint="От 200 фишек · блайнды 10 / 20"/>
+        }>
+          <button className="holdem-start-button" type="submit" disabled={disabled || animating}>{animating ? 'Раздача продолжается…' : 'Сесть за стол'}</button>
+        </StakeDock>
+      </form>}
       {hand && error && <p className="holdem-error" role="alert">{error}</p>}</div>
     </section>
     {model && model.actions.length > 0 && <details className="holdem-log"><summary>Ходы в этой раздаче <span>{model.actions.length}</span></summary><ol>{model.actions.slice(-15).map((action, index) => <li key={`${model.id}-${model.actions.length - 15 + index}`}><span>{streets[action.street]} · {model.seats[action.seat].name}</span><b>{actionNames[action.type]}{action.amount > 0n ? ` ${money(action.amount)}` : ''}</b></li>)}</ol></details>}
