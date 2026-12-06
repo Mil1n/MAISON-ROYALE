@@ -8,6 +8,8 @@ import baccarat from '../assets/lobby/baccarat.webp';
 import videopoker from '../assets/lobby/videopoker.webp';
 import slots from '../assets/lobby/slots.webp';
 import holdem from '../assets/lobby/holdem.webp';
+import dice from '../assets/lobby/dice.webp';
+import plinko from '../assets/lobby/plinko.webp';
 import '../lobby.css';
 
 type GameId = Save['activeGame'];
@@ -18,6 +20,8 @@ const covers = {
   videopoker: { src: videopoker, subtitle: 'Jacks or Better' },
   slots: { src: slots, subtitle: 'Золотая линия' },
   holdem: { src: holdem, subtitle: 'Техасский покер' },
+  dice: { src: dice, subtitle: 'Pass Line' },
+  plinko: { src: plinko, subtitle: 'Шарик и карманы выплат' },
 } satisfies Record<GameId, { src: string; subtitle: string }>;
 
 type Props = {
@@ -34,7 +38,7 @@ export function GameLobby({ games, lastGame, onEnter, headingRef }: Props) {
         <img className="lobby-hero-image" src={hall} alt="" fetchPriority="high" />
         <div className="lobby-hero-copy">
           <h1 id="lobby-title" tabIndex={-1} ref={headingRef}>Игровой <em>зал</em></h1>
-          <p>Шесть игр с общим балансом виртуальных фишек.</p>
+          <p>Восемь игр с общим балансом виртуальных фишек.</p>
           <button type="button" className="lobby-continue" onClick={() => onEnter(lastGame.id)}>
             <span>Продолжить <small>{lastGame.label}</small></span>
             <ArrowRight size={20} aria-hidden="true" />
