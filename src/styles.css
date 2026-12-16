@@ -247,6 +247,7 @@ main,.app-shell{min-width:0}
 .lobby-back{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px 0 0;border:0;background:none;color:#dec28b;font-size:13px;white-space:nowrap}
 .table-navigation .game-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;min-width:0;margin:0;padding:2px 3px 8px;border:0;scrollbar-width:thin;scrollbar-color:#ad9258 transparent}
 .table-navigation .game-tabs button{flex:none;min-height:44px;white-space:nowrap;font-size:12px}
+@media(min-width:761px){.table-navigation .game-tabs button{padding-inline:clamp(7px,4.5vw - 46.5px,20px)}}
 .table-navigation .game-tabs button:focus-visible{outline:2px solid #f2d9a1;outline-offset:-2px}
 .title-row.table-heading{align-items:center;gap:10px;margin-bottom:18px}
 .table-heading h1{margin:0;font-size:clamp(25px,4vw,47px);line-height:1.13}

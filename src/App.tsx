@@ -14,13 +14,17 @@ import { VideoPokerTable } from './components/VideoPokerTable';
 import { SlotTable } from './components/SlotTable';
 import { HoldemTable } from './components/HoldemTable';
 import { DiceTable } from './components/DiceTable';
+import { SafeTable } from './components/SafeTable';
+import { TreasureTable } from './components/TreasureTable';
+import { startSafe, guessSafe, startTreasure, playTreasure } from './vault';
 import { PlinkoTable } from './components/PlinkoTable';
 import { AddedGameRules } from './components/AddedGameRules';
 import { startVideoPoker, drawVideoPoker, isVideoPokerStake } from './videoPoker';
 import { isSlotStake, playSlots } from './slots';
 import { startHoldem, actHoldem, botAction, type HoldemAction } from './holdem';
 import { isDiceStake, rollDice, startDice } from './dice';
-import { playPlinko } from './plinko';
+import { plinkoTotals, type PlinkoBatch } from './plinko';
+import { pendingPayout, preparePlinkoDrop } from './plinkoSession';
 import { BalanceChart } from './components/BalanceChart';
 import { isBaccaratStake, playBaccarat, type BaccaratBet, type BaccaratRound } from './baccarat';
 import { startBlackjack, hitBlackjack, standBlackjack, doubleBlackjack, isBlackjackStake, type BJHand, type BJRound } from './blackjack';
@@ -33,6 +37,8 @@ import { sound } from './audio';
 import { useAutoSpin } from './useAutoSpin';
 import { SPIN_DURATION } from './ballMotion';
 const gameTabs = [
+ {id:'safe',label:'Взлом сейфа',icon:'⚿',title:'Взлом',accent:'сейфа',rules:'Правила взлома сейфа'},
+ {id:'treasure',label:'Сокровищница',icon:'◆',title:'Сокровищница',accent:'',rules:'Правила сокровищницы'},
  {id:'roulette',label:'Рулетка',icon:'◉',title:'Американская',accent:'рулетка',rules:'Правила рулетки'},
  {id:'blackjack',label:'Блэкджек · 21',icon:'♠',title:'Блэкджек',accent:'· 21',rules:'Правила блэкджека'},
  {id:'baccarat',label:'Баккара',icon:'♦',title:'Баккара',accent:'· Punto Banco',rules:'Правила баккары'},
@@ -43,10 +49,10 @@ const gameTabs = [
  {id:'plinko',label:'Плинко',icon:'●',title:'Плинко',accent:'',rules:'Правила Плинко'},
 ] as const;
 const readableMoney=(value:bigint|number)=>money(value).replace(/[\u00a0\u202f]/g,' ');
-type AddedGame=Exclude<Save['activeGame'],'roulette'|'blackjack'|'baccarat'>;
+type AddedGame=Exclude<Save['activeGame'],'roulette'|'blackjack'|'baccarat'|'safe'|'treasure'|'plinko'>;
 type Settlement={id:string;payout:bigint;net:bigint};
 const addedLabels={videopoker:'Видеопокер',holdem:'Техасский холдем'};
-const hasActiveHand=(s:Save)=>Boolean(s.blackjack.hand||s.videopoker.hand||s.holdem.hand||s.dice.hand);
+const hasActiveHand=(s:Save)=>Boolean(s.blackjack.hand||s.videopoker.hand||s.holdem.hand||s.dice.hand||s.safe.hand||s.treasure.hand);
 type Modal='balance'|'history'|'stats'|'rules'|'withdraw'|'settings'|'profiles'|'admin'|null;
 type ChangeProfiles = (change: (book: ProfileBook) => ProfileBook, required?: boolean) => string | null;
 
@@ -130,7 +136,7 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
  const onAddedRevealed=useCallback((round:Settlement)=>{
   const result=addedResult.current;if(result?.round.id!==round.id)return;
   addedResult.current=null;setAddedPayout(0n);
-  if(result.game==='slots'||result.game==='dice'||result.game==='plinko')onAddedPresentation(false);
+  if(result.game==='slots'||result.game==='dice')onAddedPresentation(false);
   else setToast(`${addedLabels[result.game]} · ${round.net>0n?'+':''}${money(round.net)} фишек`);
   if(round.net!==0n||result.game!=='slots')sound(round.net>0n?'win':'lose',getSave().sound);
  },[getSave,onAddedPresentation]);
@@ -140,7 +146,25 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
   else onAddedPresentation(false);
  },[onAddedRevealed,onAddedPresentation]);
  const slotRevealId=addedResult.current?.game==='slots'?addedResult.current.round.id:null;
- const plinkoRevealId=addedResult.current?.game==='plinko'?addedResult.current.round.id:null;
+ const [plinkoBatches,setPlinkoBatches]=useState<PlinkoBatch[]>([]);
+ const livePlinko=useRef(plinkoBatches);
+ const [lastPlinko,setLastPlinko]=useState<PlinkoBatch|null>(null);
+ const updatePlinko=useCallback((batches:PlinkoBatch[])=>{
+  livePlinko.current=batches;
+  setPlinkoBatches(batches);
+  onAddedPresentation(batches.length>0);
+ },[onAddedPresentation]);
+ const onPlinkoLanded=useCallback((batch:PlinkoBatch)=>{
+  const pending=livePlinko.current;
+  const index=pending.indexOf(batch);
+  if(index<0)return;
+  // All drops have the same flight time. An earlier drop is also due if timers coalesce.
+  updatePlinko(pending.slice(index+1));
+  setLastPlinko(batch);
+  const {net}=plinkoTotals(batch);
+  sound(net>0n?'win':net<0n?'lose':'chip',getSave().sound);
+ },[getSave,updatePlinko]);
+ const plinkoIds=new Set(plinkoBatches.flatMap(batch=>batch.map(round=>round.id)));
  const gameInfo=gameTabs.find(game=>game.id===save.activeGame)??gameTabs[0];
  const inLobby=save.screen==='lobby';
  const activeHand=hasActiveHand(save);
@@ -158,7 +182,7 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
   if(!inLobby)document.getElementById(`${save.activeGame}-tab`)?.scrollIntoView({block:'nearest',inline:'nearest'});
  },[inLobby,save.activeGame]);
  const durationScale=save.animationSpeed==='slow'?1.5:save.animationSpeed==='fast'?.6:1;
- const displayedBalance=save.balance-blackjackPayout-baccaratPayout-addedPayout;
+ const displayedBalance=save.balance-blackjackPayout-baccaratPayout-addedPayout-pendingPayout(plinkoBatches);
  const auto=useAutoSpin(!inLobby&&save.activeGame==='roulette'&&save.autoSpin&&save.bets.length>0&&!spinning&&!modal,spin);
  const dialogRef=useRef<HTMLElement>(null);
  const dialogOpen=modal!==null;
@@ -340,18 +364,54 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
    showRound('dice');
   }catch(error){gameError(error);}
  }
- function dropPlinko(stake:bigint){
+ function dropPlinko(stake:bigint,count:number){
   const s=getSave();
-  if(busy.current||addedBusy.current||s.activeGame!=='plinko'||hasActiveHand(s))return;
+  if(busy.current||s.activeGame!=='plinko'||s.screen==='lobby'||hasActiveHand(s)||modal)return;
+  try{
+   const pending=livePlinko.current;
+   const {batch,next}=preparePlinkoDrop(s,pending,stake,count);
+   if(!commit(next,true))return;
+   updatePlinko([...pending,batch]);
+   setToast('');
+   sound(pending.length?'ball':'spin',s.sound);
+  }catch(error){gameError(error);}
+ }
+ function startVault(stake:bigint,traps?:number){
+  const s=getSave();
+  if(!canNavigate(s)||s.screen==='lobby'||s.activeGame!==(traps===undefined?'safe':'treasure'))return;
   if(stake<=0n||stake>s.balance){setToast('Выберите целую ставку от 1 фишки в пределах баланса.');return;}
   try{
-   const round=playPlinko(stake);
-   const next:Save={...s,balance:s.balance-stake+round.payout,plinko:{rounds:[round,...s.plinko.rounds].slice(0,10000)}};
-   if(revealAdded(s,next,'plinko',round)){
-    onAddedPresentation(true);
-    sound('spin',s.sound);
-    showRound('plinko');
-   }
+   const table=traps===undefined
+    ? {safe:{...s.safe,hand:startSafe(stake)}}
+    : {treasure:{...s.treasure,hand:startTreasure(stake,traps)}};
+   if(!commit({...s,...table,balance:s.balance-stake},true))return;
+   setToast('');
+   sound('chip',s.sound);
+   showRound(s.activeGame);
+  }catch(error){gameError(error);}
+ }
+ function saveVaultMove(s:Save,next:Save,round:Settlement|null){
+  const result=round?recordBalance(s,{...next,balance:s.balance+round.payout},s.activeGame,round.id):next;
+  if(!commit(result,true))return;
+  setToast('');
+  sound(!round||round.net===0n?'chip':round.net>0n?'win':'lose',s.sound);
+ }
+ function checkCode(guess:string){
+  const s=getSave();
+  if(s.activeGame!=='safe'||!s.safe.hand||modal)return;
+  try{
+   const {hand,round}=guessSafe(s.safe.hand,guess);
+   const rounds=round?[round,...s.safe.rounds].slice(0,10000):s.safe.rounds;
+   saveVaultMove(s,{...s,safe:{hand,rounds}},round);
+  }catch(error){gameError(error);}
+ }
+ function chooseTreasure(move:number|'collect'){
+  const s=getSave();
+  if(s.activeGame!=='treasure'||!s.treasure.hand||modal)return;
+  try{
+   const {hand,round}=playTreasure(s.treasure.hand,move);
+   const rounds=round?[round,...s.treasure.rounds].slice(0,10000):s.treasure.rounds;
+   saveVaultMove(s,{...s,treasure:{hand,rounds}},round);
   }catch(error){gameError(error);}
  }
  function dealHoldem(buyin:bigint){
@@ -461,14 +521,21 @@ function CasinoSession({profile,profiles,storageError,warning,getSave,changeProf
   save.activeGame==='dice'?<div id="dice-panel" role="tabpanel" aria-labelledby="dice-tab">
    <DiceTable balance={displayedBalance} hand={save.dice.hand} rounds={save.dice.rounds} rolling={addedAnimating}
     durationScale={durationScale} onRoll={throwDice} onRollRevealed={onDiceRevealed}/>
+  </div>:save.activeGame==='safe'?<div id="safe-panel" role="tabpanel" aria-labelledby="safe-tab">
+   <SafeTable balance={displayedBalance} hand={save.safe.hand} rounds={save.safe.rounds}
+    durationScale={durationScale} onStart={startVault} onGuess={checkCode}/>
+  </div>:save.activeGame==='treasure'?<div id="treasure-panel" role="tabpanel" aria-labelledby="treasure-tab">
+   <TreasureTable balance={displayedBalance} hand={save.treasure.hand} rounds={save.treasure.rounds}
+    durationScale={durationScale} onStart={startVault} onMove={chooseTreasure}/>
   </div>:<div id="plinko-panel" role="tabpanel" aria-labelledby="plinko-tab">
-   <PlinkoTable balance={displayedBalance} rounds={save.plinko.rounds} revealId={plinkoRevealId}
-    durationScale={durationScale} onDrop={dropPlinko} onRoundRevealed={onAddedRevealed}/>
+   <PlinkoTable balance={displayedBalance} rounds={save.plinko.rounds.slice(plinkoIds.size)}
+    pending={plinkoBatches} lastDrop={lastPlinko} durationScale={durationScale}
+    onDrop={dropPlinko} onLanded={onPlinkoLanded}/>
   </div>}
    </>}
- <BalanceChart points={save.balanceHistory.filter(point=>point.id!==blackjackResult.current?.id&&point.id!==baccaratResult.current?.id&&point.id!==addedResult.current?.round.id)}/>
+ <BalanceChart points={save.balanceHistory.filter(point=>point.id!==blackjackResult.current?.id&&point.id!==baccaratResult.current?.id&&point.id!==addedResult.current?.round.id&&!plinkoIds.has(point.id))}/>
  <div className="bottom-tools"><span><ShieldCheck size={15}/> Только виртуальные фишки.</span><div><button disabled={spinning||gameAnimating} onClick={()=>exportSave({...profile,save:getSave()})}><ArrowDownToLine size={14}/> Экспорт</button><button disabled={spinning||gameAnimating} onClick={()=>input.current?.click()}><ArrowUpFromLine size={14}/> Импорт</button></div></div>{storageError&&<p className="storage-warning" role="alert">Сохранение недоступно. Не закрывайте вкладку; экспортируйте данные в JSON.</p>}
- </main><footer><span className="footer-brand">MAISON ROYALE</span><span>Восемь игр · Виртуальные фишки · 100% локально</span><span>Играйте ради удовольствия <span className="age">18+</span></span></footer>
+ </main><footer><span className="footer-brand">MAISON ROYALE</span><span>{gameTabs.length} игр · Виртуальные фишки · 100% локально</span><span>Играйте ради удовольствия <span className="age">18+</span></span></footer>
  <input ref={input} type="file" accept=".json,application/json" hidden onChange={e=>void importSave(e.target.files?.[0])}/>
  <AnimatePresence>{toast&&<motion.div role="status" className="toast" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} exit={{opacity:0,y:10}}><Sparkles size={18}/><span>{toast}</span><button aria-label="Закрыть уведомление" onClick={()=>setToast('')}><X size={16}/></button></motion.div>}</AnimatePresence>
  <AnimatePresence>{modal&&<motion.div className="modal-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>{setModal(null);setReset(false);}}><motion.section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="modal-title" className={`modal ${modal==='history'||modal==='admin'?'wide':''}`} initial={{scale:.96,y:15}} animate={{scale:1,y:0}} onClick={e=>e.stopPropagation()}><button className="modal-close icon-button" onClick={()=>{setModal(null);setReset(false);}} aria-label="Закрыть"><X size={20}/></button><div className="eyebrow">MAISON ROYALE</div><h2 id="modal-title">{modal==='balance'?'Ваши фишки':modal==='history'?'История ставок':modal==='stats'?'Статистика игры':modal==='withdraw'?'Вывод фишек':modal==='settings'?'Настройки':modal==='profiles'?'Профили':modal==='admin'?'Админ-панель':gameInfo.rules}</h2>
