@@ -1,0 +1,313 @@
+.vault-game .mini-table { container-type: inline-size; }
+.vault-game .mini-guide p { overflow-wrap: anywhere; }
+.vault-game .vault-record {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #fedb96;
+  font-size: 12px;
+}
+.vault-record svg { flex: none; }
+.vault-game .mini-guide p + dl { margin-top: 12px; }
+.vault-game .mini-guide dd { overflow-wrap: anywhere; }
+.vault-game .mini-guide [aria-current] { color: #b7e9be; font-weight: 700; }
+.vault-game .mini-guide [aria-current] dd { color: inherit; }
+.vault-game .mini-guide [aria-current] dt::before { content: '◆ '; font-size: 10px; }
+.vault-game .stake-controls .spin-button { letter-spacing: .05em; }
+.vault-note { padding: 14px; text-align: center; color: #ced7c8; font-size: 13px; overflow-wrap: anywhere; }
+.vault-note b { color: var(--mini-gold); }
+.vault-stage {
+  --brass: linear-gradient(145deg, #725029, #f8d893 22%, #a67a3e 41%, #654323 50%, #f6d692 80%, #724c21);
+  --rivet: radial-gradient(circle at 38% 30%, #fff4bc, #d2a260 20%, #5d391c 52%, #100909 60%, transparent 70%);
+  position: relative;
+  margin: clamp(8px, 2cqw, 18px);
+  border: 1px solid #cba5679c;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 4px #01040063, inset 0 0 40px #01030999, 0 4px 8px #0005;
+  color: #f7e6c6;
+  text-align: center;
+}
+.vault-stage::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 9px;
+  background: var(--rivet) top left, var(--rivet) top right, var(--rivet) bottom left, var(--rivet) bottom right;
+  background-repeat: no-repeat;
+  background-size: 9px 9px;
+}
+.vault-stage button:focus-visible { outline-offset: 3px; outline: 2px solid #ffe4a8; z-index: 1; }
+.vault-heading { color: #f3d9a1; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+
+/* Brass dial and the code panel */
+.safe-stage {
+  padding: clamp(18px, 3cqw, 28px) 12px;
+  background:
+    repeating-linear-gradient(45deg, #fff2cc04 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 42% 32%, #244059, #12293b 57%, #0a1623);
+}
+.safe-door {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(22px, 9cqw, 98px);
+  min-height: clamp(160px, 34cqw, 284px);
+}
+.safe-display { display: grid; justify-items: center; gap: clamp(8px, 2cqw, 17px); min-width: 0; max-width: 48%; overflow-wrap: anywhere; }
+.safe-display strong, .treasure-result strong { font: normal clamp(19px, 3.8cqw, 32px)/1.15 Georgia, serif; }
+.safe-display > span, .treasure-result > span, .treasure-chance { color: #d3d5d4; font-size: 13px; line-height: 1.5; }
+.safe-display b { font-size: 18px; }
+.safe-dial {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: min(35cqw, 252px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--brass);
+  box-shadow: inset 0 2px 3px #fff3c1a8, 0 3px 0 #664323, 0 8px 0 #1e140d, 0 14px 15px #0009;
+}
+.safe-dial svg { display: block; }
+.safe-dial > svg {
+  position: absolute;
+  width: 92%;
+  border-radius: inherit;
+  background: radial-gradient(circle at 35% 20%, #1d2c40, #0b111c 77%);
+  box-shadow: 0 0 0 2px #50331d, inset 0 2px 6px #000c;
+}
+.safe-dial path { stroke: #fce1a7; }
+.safe-dial text { fill: #f1c782; font: bold 12px Georgia, serif; }
+.safe-dial::after {
+  content: '';
+  position: absolute;
+  top: -4%;
+  width: 10%;
+  height: 13%;
+  background: linear-gradient(90deg, #926535, #fddda5 49%, #976629 50%, #f5ce7c);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.safe-dial > div {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 53%;
+  aspect-ratio: 1;
+  border-radius: inherit;
+  background: repeating-conic-gradient(#4e3217aa 0deg 1deg, transparent 1deg 3deg), var(--brass);
+  box-shadow: inset 0 0 0 1px #e7bd72, 0 4px 0 #493215, 0 8px 8px #000b;
+}
+.safe-dial > div::before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: inherit;
+  background: conic-gradient(from 28deg, #ffdb90, #996933, #e1b572, #9d6c3b, #ffdf97, #a8753c, #ffdb90);
+  box-shadow: inset 0 0 0 1px #f7d484, 0 0 3px 1px #58391e;
+}
+.safe-dial > div svg { position: relative; }
+.safe-dial > div svg * { stroke: #40270f; stroke-width: 1.7; }
+.safe-wheels {
+  display: flex;
+  padding: clamp(4px, .75cqw, 8px);
+  gap: 3px;
+  border: 1px solid #a87b41;
+  border-radius: 7px;
+  background: #070a0f;
+  box-shadow: 0 0 0 2px #554226, 0 3px 0 #251e15;
+}
+.safe-wheels span {
+  width: clamp(26px, 7cqw, 55px);
+  border-radius: 4px;
+  background: linear-gradient(#846338, #f3dda4 22%, #fff1c8 44%, #d2a865 78%, #684721);
+  font: bold clamp(25px, 5cqw, 44px)/1.4 Georgia, serif;
+  color: #382212;
+  text-shadow: 0 1px #ffe5ac;
+}
+.safe-panel { display: grid; justify-items: center; gap: 16px; outline: none; }
+.safe-console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: min(100%, 570px);
+  gap: clamp(12px, 7cqw, 72px);
+}
+.safe-rows, .safe-keys { display: grid; grid-template-rows: repeat(4, minmax(44px, 1fr)); gap: 8px; padding: 0; margin: 0; }
+.safe-rows li { display: grid; grid-template-columns: repeat(3, 1fr) .8fr; gap: 5px; }
+.safe-rows b { font-size: 14px; align-self: center; color: #bfbbb1; }
+.safe-rows [aria-current] b { color: #ffdd90; }
+.safe-digit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 1px solid #8e9dad40;
+  border-radius: 6px;
+  background: #06121f90;
+  box-shadow: inset 0 3px 3px #02070c66;
+  color: #6b7780;
+  font: bold 25px/1 Georgia, serif;
+}
+.safe-digit svg { position: absolute; width: 13px; height: 13px; bottom: 1px; right: 2px; stroke-width: 3; }
+.safe-rows [aria-current] .safe-digit { border-color: #efc27f; color: #fff3bd; background: #253448; }
+.safe-panel [data-clue='exact'] { color: #83f6be; }
+.safe-panel [data-clue='misplaced'] { color: #ffce75; }
+.safe-panel [data-clue='absent'] { color: #c1ccda; }
+.safe-rows [data-clue='exact'] { background: #145145; border-color: #51af86; }
+.safe-rows [data-clue='misplaced'] { background: #533c1d; border-color: #ab8345; }
+.safe-keys { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.safe-keys button, .trap-options button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #e4c4876e;
+  border-radius: 7px;
+  background: linear-gradient(#32495c, #1d3143);
+  box-shadow: inset 0 1px 0 #f4d8a943, 0 3px 0 #071623, 0 5px 5px #0004;
+  color: #fff1d8;
+  font-size: 21px;
+  font-weight: 700;
+}
+.safe-keys button[data-clue='absent'] { text-decoration: line-through; color: #95a7b3; }
+.safe-keys button:active:not(:disabled), .trap-options button:active:not(:disabled) { transform: translateY(2px); }
+.safe-keys .safe-check, .trap-options [aria-pressed='true'] {
+  background: linear-gradient(#f7dfa3, #b59050);
+  border-color: #efc685;
+  color: #312414;
+}
+.safe-keys .safe-check { grid-column: span 2; font-size: 14px; }
+.safe-keys .safe-check:disabled { opacity: .6; }
+.safe-legend { display: flex; justify-content: center; gap: clamp(8px, 3cqw, 32px); font-size: 12px; }
+.safe-legend span { display: flex; align-items: center; gap: 5px; }
+.safe-legend svg { flex: none; stroke-width: 2.5; }
+
+/* Velvet tray */
+.treasure-stage {
+  display: grid;
+  align-items: center;
+  justify-content: center;
+  grid-template-columns: minmax(0, 330px) minmax(0, 275px);
+  gap: clamp(18px, 6cqw, 66px);
+  padding: clamp(16px, 2.8cqw, 26px);
+  background:
+    repeating-linear-gradient(-40deg, #fff4eb04 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 34% 30%, #592747, #331a32 58%, #1c1022);
+}
+.treasure-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(5px, .9cqw, 9px);
+  padding: clamp(7px, 1.3cqw, 12px);
+  border-radius: 12px;
+  border: 1px solid #e6bc7e91;
+  background: #210f20;
+  box-shadow: inset 0 0 10px 3px #100313, 0 2px 0 #ac8168a6, 0 0 0 3px #613324;
+}
+.treasure-grid button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #bf8e61aa;
+  border-radius: 14%;
+  background: linear-gradient(147deg,#763856,#4a243d 60%,#31182d);
+  box-shadow: inset 0 1px 0 #ecc69d52, inset 0 0 0 3px #240e232b, 0 3px 0 #0f0412;
+  transition: transform .16s, border-color .16s;
+}
+.treasure-star {
+  display: grid;
+  place-items: center;
+  width: 43%;
+  aspect-ratio: 1;
+  border: 1px solid #e2b78377;
+  outline: 1px solid #d5ab732e;
+  outline-offset: 3px;
+  border-radius: 2px;
+  color: #dec08d;
+  font: normal clamp(14px, 2.3cqw, 20px)/1 Georgia, serif;
+  transform: rotate(45deg);
+  text-shadow: 1px 2px 1px #250e20;
+}
+.treasure-grid button:disabled { opacity: 1; cursor: default; }
+.treasure-grid button[data-face='gem'] {
+  background: radial-gradient(circle, #2a705c, #0b312a 80%);
+  border-color: #3ce79b9e;
+  box-shadow: inset 0 1px 5px #03120cbd, 0 0 10px #72dead30;
+}
+.treasure-grid button[data-face='trap'] {
+  background: radial-gradient(circle, #a03542, #55172b);
+  border-color: #ff887d;
+  color: #ffd3b4;
+  box-shadow: inset 0 1px 4px #2303099c, 0 0 12px #fb485555;
+}
+.treasure-grid button[data-hidden='true'] { opacity: .38; box-shadow: none; }
+.treasure-grid svg { width: 65%; height: auto; filter: drop-shadow(0 3px 2px #001c1891); }
+.treasure-info { display: grid; align-content: center; gap: 20px; overflow-wrap: anywhere; }
+.treasure-result { display: grid; gap: 10px; }
+.treasure-result .emerald { display: none; }
+.treasure-result > span, .treasure-chance { color: #e5ced5; }
+.trap-options { display: flex; justify-content: center; align-items: center; gap: 7px; }
+.trap-options > span { font-size: 13px; margin-right: 5px; }
+.trap-options button { width: 46px; height: 44px; font-size: 17px; }
+.trap-options [aria-pressed='false'] { background: linear-gradient(#663654, #3f203c); box-shadow: inset 0 1px #dca58947, 0 3px #190c1b; }
+.treasure-odds { display: grid; gap: 10px; font-size: 13px; color: #e5ced5; }
+.treasure-odds span { display: grid; gap: 3px; }
+.treasure-odds b { color: #f3d9a1; font-size: 18px; }
+.treasure-info .treasure-collect {
+  height: auto;
+  min-height: 48px;
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  font-size: 15px;
+  letter-spacing: .03em;
+  overflow-wrap: anywhere;
+}
+.treasure-info .treasure-collect:disabled { opacity: .85; background: #291827; color: #e7ccae; border-color: #e3c18052; box-shadow: none; cursor: default; }
+
+@media (hover: hover) {
+  .safe-keys button:hover:not(:disabled), .trap-options button:hover { border-color: #ffe4a8; filter: brightness(1.15); }
+  .treasure-grid button:hover:not(:disabled) { transform: translateY(-2px); border-color: #ffe4a8; filter: brightness(1.25); }
+}
+@container (max-width: 615px) {
+  .treasure-stage { grid-template-columns: minmax(0, 284px); gap: 16px; padding: 18px 12px 14px; }
+  .treasure-info { gap: 9px; }
+  .treasure-result { gap: 4px; }
+  .treasure-stage[data-preview='true'] .treasure-grid { display: none; }
+  .treasure-result .emerald { display: inline-block; vertical-align: middle; width: 26px; margin-right: 7px; }
+  .treasure-odds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; font-size: 12px; }
+  .treasure-star { font-size: 16px; }
+  .treasure-chance { font-size: 12px; }
+  .safe-door { gap: 6cqw; }
+  .safe-display > span { font-size: 12px; }
+  .safe-console { gap: 14px; }
+  .safe-keys, .safe-rows { gap: 6px; }
+  .safe-rows li { gap: 4px; }
+  .safe-rows b { font-size: 12px; }
+  .safe-digit { font-size: 21px; padding-bottom: 5px; }
+  .safe-digit svg { width: 11px; height: 11px; right: 1px; }
+  .safe-keys .safe-check { font-size: 12px; }
+  .safe-legend { font-size: 11px; }
+}
+@container (max-width: 405px) {
+  .safe-stage { padding: 20px 8px; }
+  .safe-display strong { font-size: 17px; }
+  .safe-display > span { font-size: 11px; }
+  .safe-console { gap: 7px; grid-template-columns: 1fr 1.08fr; }
+  .safe-keys, .safe-rows { gap: 5px; }
+  .safe-rows li { gap: 3px; }
+  .safe-rows b { font-size: 11px; }
+  .safe-legend { gap: 6px; font-size: 10px; }
+  .safe-legend span { gap: 2px; }
+  .safe-legend svg { width: 12px; }
+  .vault-heading { font-size: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .safe-dial[data-unlocked='true'] > svg { animation: turn-dial calc(.62s * var(--vault-speed)) ease-out; }
+  .safe-rows li:has(+ [aria-current]) .safe-digit, .treasure-grid button[data-hidden='false'] svg { animation: vault-reveal calc(.28s * var(--vault-speed)) ease-out; }
+}
+@keyframes turn-dial {
+  from { transform: rotate(-166deg); }
+}
+@keyframes vault-reveal {
+  from { transform: perspective(350px) rotateY(-80deg) scale(.8); }
+  70% { transform: perspective(350px) rotateY(6deg) scale(1.07); }
+}

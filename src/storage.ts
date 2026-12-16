@@ -5,12 +5,14 @@ import { validateDiceHand, validateDiceRound, type DiceHand, type DiceRound } fr
 import { evaluateSlots, validSlotStops, type SlotRound } from './slots';
 import { parseHoldemHand, parseHoldemRound, type HoldemHand, type HoldemRound } from './holdem';
 import { evaluatePlinko, validPlinkoPath, type PlinkoRound } from './plinko';
+import { safePayout, treasurePayout, type SafeHand, type SafeRound, type TreasureHand, type TreasureRound } from './vault';
 import { evaluateBlackjack, handValue, isBlackjackStake, validCard, type Card, type BJHand, type BJRound } from './blackjack';
 
-export type BalancePoint = {id:string;date:string;balance:bigint;kind:'start'|'roulette'|'blackjack'|'baccarat'|'videopoker'|'dice'|'slots'|'holdem'|'plinko'|'topup'|'withdraw'|'reset'|'admin'};
-type SaveVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+type Game = 'roulette'|'blackjack'|'baccarat'|'videopoker'|'slots'|'holdem'|'dice'|'plinko'|'safe'|'treasure';
+export type BalancePoint = {id:string;date:string;balance:bigint;kind:'start'|Game|'topup'|'withdraw'|'reset'|'admin'};
+type SaveVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export type Save = {
- version:7;
+ version:8;
  screen?:'lobby'|'table';
  animationSpeed:'slow'|'normal'|'fast';
  balanceHistory:BalancePoint[];
@@ -20,7 +22,9 @@ export type Save = {
  slots:{rounds:SlotRound[]};
  plinko:{rounds:PlinkoRound[]};
  holdem:{hand:HoldemHand|null;rounds:HoldemRound[]};
- activeGame:'roulette'|'blackjack'|'baccarat'|'videopoker'|'slots'|'holdem'|'dice'|'plinko';
+ safe:{hand:SafeHand|null;rounds:SafeRound[]};
+ treasure:{hand:TreasureHand|null;rounds:TreasureRound[]};
+ activeGame:Game;
  blackjack:{hand:BJHand|null;rounds:BJRound[]};
  balance:bigint;
  bets:Bet[];
@@ -31,7 +35,7 @@ export type Save = {
  pending:Round|null;
 };
 export const KEY='maison-royale-v1';
-export const initial = ():Save=>({version:7,animationSpeed:'normal',balanceHistory:[],baccarat:{rounds:[]},videopoker:{hand:null,rounds:[]},dice:{hand:null,rounds:[]},slots:{rounds:[]},plinko:{rounds:[]},holdem:{hand:null,rounds:[]},activeGame:'roulette',blackjack:{hand:null,rounds:[]},balance:10000n,bets:[],lastBets:[],rounds:[],sound:true,autoSpin:true,pending:null});
+export const initial = ():Save=>({version:8,animationSpeed:'normal',balanceHistory:[],baccarat:{rounds:[]},videopoker:{hand:null,rounds:[]},dice:{hand:null,rounds:[]},slots:{rounds:[]},plinko:{rounds:[]},safe:{hand:null,rounds:[]},treasure:{hand:null,rounds:[]},holdem:{hand:null,rounds:[]},activeGame:'roulette',blackjack:{hand:null,rounds:[]},balance:10000n,bets:[],lastBets:[],rounds:[],sound:true,autoSpin:true,pending:null});
 const gamesByVersion:Record<SaveVersion,readonly Save['activeGame'][]>={
  1:['roulette'],
  2:['roulette'],
@@ -40,6 +44,7 @@ const gamesByVersion:Record<SaveVersion,readonly Save['activeGame'][]>={
  5:['roulette','blackjack','baccarat','videopoker','dice','holdem'],
  6:['roulette','blackjack','baccarat','videopoker','slots','holdem'],
  7:['roulette','blackjack','baccarat','videopoker','slots','holdem','dice','plinko'],
+ 8:['roulette','blackjack','baccarat','videopoker','slots','holdem','dice','plinko','safe','treasure'],
 };
 
 const invalid = ():never => {throw new Error('Файл сохранения повреждён или имеет неподдерживаемый формат.');};
@@ -196,7 +201,24 @@ function plinkoSave(value:unknown):Save['plinko'] {
  if(new Set(rounds.map(round=>round.id)).size!==rounds.length) return invalid();
  return {rounds};
 }
-const pointKinds=new Set(['start','roulette','blackjack','baccarat','videopoker','dice','slots','holdem','plinko','topup','withdraw','reset','admin']);
+function vaultSave<H extends SafeHand | TreasureHand>(value:unknown, payoutFor:(hand:H, finished:boolean)=>bigint|null) {
+ const read=(value:unknown)=>{
+  const entry=record(value);
+  const hand={...entry,stake:amount(entry.stake,8)} as H;
+  return {entry,hand};
+ };
+ return multiTurnSave(value, value=>{
+  const {entry,hand}=read(value);
+  if('payout' in entry || 'net' in entry || payoutFor(hand,false)!==null) return invalid();
+  return hand;
+ },value=>{
+  const {entry,hand}=read(value);
+  const payout=payoutFor(hand,true);
+  if(payout===null||payout!==amount(entry.payout,8)||payout-hand.stake!==amount(entry.net,8,true)) return invalid();
+  return {...hand,payout,net:payout-hand.stake};
+ });
+}
+const pointKinds=new Set(['start',...gamesByVersion[8],'topup','withdraw','reset','admin']);
 function balanceHistory(value:unknown):BalancePoint[] {
  if(!Array.isArray(value)||value.length>1000) return invalid();
  const points=value.map(value=>{
@@ -208,7 +230,7 @@ function balanceHistory(value:unknown):BalancePoint[] {
  return points;
 }
 export function reservedChips(save:Save):bigint {
- return total(save.bets)+(save.blackjack.hand?.stake??0n)+(save.pending?.stake??0n)+(save.videopoker.hand?.stake??0n)+(save.holdem.hand?.stake??0n)+(save.dice.hand?.stake??0n);
+ return total(save.bets)+(save.blackjack.hand?.stake??0n)+(save.pending?.stake??0n)+(save.videopoker.hand?.stake??0n)+(save.holdem.hand?.stake??0n)+(save.dice.hand?.stake??0n)+(save.safe.hand?.stake??0n)+(save.treasure.hand?.stake??0n);
 }
 /** Record real wallet changes without turning every reservation into a loss. */
 export function recordBalance(previous:Save,next:Save,kind:Exclude<BalancePoint['kind'],'start'>,id:string=crypto.randomUUID()):Save {
@@ -223,7 +245,7 @@ export function parseSave(raw:string):Save {
 }
 export function parseSaveValue(value:unknown):Save {
  const source=record(value);
- if(source.version!==1&&source.version!==2&&source.version!==3&&source.version!==4&&source.version!==5&&source.version!==6&&source.version!==7) return invalid();
+ if(source.version!==1&&source.version!==2&&source.version!==3&&source.version!==4&&source.version!==5&&source.version!==6&&source.version!==7&&source.version!==8) return invalid();
  const version=source.version;
  if(typeof source.sound!=='boolean'||(source.autoSpin!==undefined&&typeof source.autoSpin!=='boolean')||(version!==1&&typeof source.autoSpin!=='boolean')||!Array.isArray(source.rounds)||source.rounds.length>10000) return invalid();
  const dice=version>=5?diceSave(source.dice):{hand:null,rounds:[]};
@@ -231,7 +253,7 @@ export function parseSaveValue(value:unknown):Save {
  const activeGame=version>=3?source.activeGame:'roulette';
  if(!gamesByVersion[version].some(game=>game===activeGame)) return invalid();
  const parsed:Save={
-  version:7,
+  version:8,
   animationSpeed:version>=4?source.animationSpeed as Save['animationSpeed']:'normal',
   balanceHistory:version>=4?balanceHistory(source.balanceHistory):[],
   baccarat:version>=4?baccaratSave(source.baccarat):{rounds:[]},
@@ -239,6 +261,8 @@ export function parseSaveValue(value:unknown):Save {
   dice,
   slots:version>=6?slotsSave(source.slots):{rounds:[]},
   plinko:version>=7?plinkoSave(source.plinko):{rounds:[]},
+  safe:version>=8?vaultSave(source.safe,safePayout):{hand:null,rounds:[]},
+  treasure:version>=8?vaultSave(source.treasure,treasurePayout):{hand:null,rounds:[]},
   holdem:version>=5?multiTurnSave(source.holdem,parseHoldemHand,parseHoldemRound):{hand:null,rounds:[]},
   activeGame:activeGame as Save['activeGame'],
   blackjack:version>=3?blackjackSave(source.blackjack):{hand:null,rounds:[]},
@@ -251,7 +275,7 @@ export function parseSaveValue(value:unknown):Save {
   pending:source.pending===null?null:round(source.pending,version),
  };
  if(version>=4&&!['slow','normal','fast'].includes(source.animationSpeed as string)) return invalid();
- const unfinished=([['roulette',parsed.pending],['blackjack',parsed.blackjack.hand],['videopoker',parsed.videopoker.hand],['dice',dice.hand],['holdem',parsed.holdem.hand]] as const).filter(([,hand])=>hand!==null);
+ const unfinished=([['roulette',parsed.pending],['blackjack',parsed.blackjack.hand],['videopoker',parsed.videopoker.hand],['dice',dice.hand],['holdem',parsed.holdem.hand],['safe',parsed.safe.hand],['treasure',parsed.treasure.hand]] as const).filter(([,hand])=>hand!==null);
  if(unfinished.length>1) throw new Error('Нельзя сохранить одновременно два незавершённых раунда.');
  if(unfinished.length) parsed.activeGame=unfinished[0][0];
  if(version>=6&&source.screen!==undefined){

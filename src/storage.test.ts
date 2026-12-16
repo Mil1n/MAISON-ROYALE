@@ -8,10 +8,12 @@ import { initial, KEY, load, parseSave, persist, recover, recordBalance, stringi
 const date='2026-11-10T12:00:00.000Z';
 const legacy=()=>({version:1,balance:10000,bets:[],lastBets:[],rounds:[],sound:true,pending:null});
 const wire=()=>JSON.parse(stringifySave(initial()));
-const oldWire=(version:5|6,overrides:Record<string,unknown>)=>{
+const oldWire=(version:5|6|7,overrides:Record<string,unknown>)=>{
  const save=JSON.parse(stringifySave({...initial(),...overrides}));
  save.version=version;
- delete save.plinko;
+ delete save.safe;
+ delete save.treasure;
+ if(version<=6)delete save.plinko;
  if(version===5)delete save.slots;
  return save;
 };
@@ -35,18 +37,18 @@ describe('exact save serialization',()=>{
   const parsed=parseSave(stringifySave({...initial(),screen:'lobby',activeGame:'holdem',pending:won()}));
   expect(recover(parsed)).toMatchObject({screen:'table',activeGame:'roulette',balance:13600n,pending:null});
  });
- it('starts a version 7 save with a bigint balance under the existing storage key',()=>{
-  expect(initial()).toEqual({version:7,animationSpeed:'normal',balanceHistory:[],baccarat:{rounds:[]},videopoker:{hand:null,rounds:[]},dice:{hand:null,rounds:[]},slots:{rounds:[]},plinko:{rounds:[]},holdem:{hand:null,rounds:[]},activeGame:'roulette',blackjack:{hand:null,rounds:[]},balance:10000n,bets:[],lastBets:[],rounds:[],sound:true,autoSpin:true,pending:null});
+ it('starts a version 8 save with a bigint balance under the existing storage key',()=>{
+  expect(initial()).toEqual({version:8,animationSpeed:'normal',balanceHistory:[],baccarat:{rounds:[]},videopoker:{hand:null,rounds:[]},dice:{hand:null,rounds:[]},slots:{rounds:[]},plinko:{rounds:[]},safe:{hand:null,rounds:[]},treasure:{hand:null,rounds:[]},holdem:{hand:null,rounds:[]},activeGame:'roulette',blackjack:{hand:null,rounds:[]},balance:10000n,bets:[],lastBets:[],rounds:[],sound:true,autoSpin:true,pending:null});
   expect(KEY).toBe('maison-royale-v1');
  });
  it('round trips balances, bets, history and signed results far above Number.MAX_SAFE_INTEGER',()=>{
   const huge=12345678901234567890123456789012345678901234567890n;
   const save={...initial(),balance:huge,bets:[{id:'red',amount:huge}],lastBets:[{id:'n:00',amount:huge}],rounds:[won('huge-win',huge),lost('huge-loss',huge)],autoSpin:false};
   const serialized=stringifySave(save,2),json=JSON.parse(serialized);
-  expect(json.version).toBe(7);
+  expect(json.version).toBe(8);
   expect(json.balance).toBe(huge.toString());
   expect(json.rounds[1].net).toBe((-huge).toString());
-  expect(serialized).toContain('\n  "version": 7');
+  expect(serialized).toContain('\n  "version": 8');
   expect(parseSave(serialized)).toEqual(save);
  });
  it('credits an unlimited interrupted double-zero payout exactly once',()=>{
@@ -78,7 +80,7 @@ describe('version 1 migration',()=>{
  it('preserves a one-billion balance, numeric history and legacy pending without a payout cap',()=>{
   const history=legacyWon('history'),pending=legacyWon('pending');
   const parsed=parseSave(JSON.stringify({...legacy(),balance:1000000000,lastBets:pending.bets,rounds:[history],pending}));
-  expect(parsed.version).toBe(7);
+  expect(parsed.version).toBe(8);
   expect(parsed.autoSpin).toBe(true);
   expect(parsed.balance).toBe(1000000000n);
   expect(parsed.rounds[0]).toEqual({...history,bets:[{id:'n:0',amount:1000000000n}],stake:1000000000n,payout:36000000000n,net:35000000000n});
@@ -204,7 +206,7 @@ describe('shared blackjack saves and migration',()=>{
   const huge=10n**80n;
   const old=JSON.parse(stringifySave({...initial(),balance:huge,pending:won('pending',huge)}));old.version=2;delete old.blackjack;delete old.activeGame;
   const restored=recover(parseSave(JSON.stringify(old)));
-  expect(restored.version).toBe(7);
+  expect(restored.version).toBe(8);
   expect(restored.activeGame).toBe('roulette');
   expect(restored.blackjack).toEqual({hand:null,rounds:[]});
   expect(restored.balance).toBe(huge*37n);
@@ -575,12 +577,16 @@ describe('Plinko save state',()=>{
 });
 
 describe('multiple table save invariants',()=>{
- it.each([5,6,7] as const)('rejects every pair of simultaneous unfinished hands and spins in v%s',version=>{
+ it.each([5,6,7,8] as const)('rejects every pair of simultaneous unfinished hands and spins in v%s',version=>{
   const dice=version!==6?[{dice:{hand:diceHand(),rounds:[]}}]:[];
-  const unfinished=[{pending:won()},{blackjack:{hand:activeBlackjack(),rounds:[]}},{videopoker:{hand:pokerHand(),rounds:[]}},{holdem:{hand:holdemHand(),rounds:[]}},...dice];
+  const vault=version===8?[
+   {safe:{hand:{id:'safe',date,stake:100n,code:'123',guesses:[]},rounds:[]}},
+   {treasure:{hand:{id:'treasure',date,stake:100n,traps:[1,2,3],opened:[]},rounds:[]}},
+  ]:[];
+  const unfinished=[{pending:won()},{blackjack:{hand:activeBlackjack(),rounds:[]}},{videopoker:{hand:pokerHand(),rounds:[]}},{holdem:{hand:holdemHand(),rounds:[]}},...dice,...vault];
   for(let i=0;i<unfinished.length;i++)for(let j=i+1;j<unfinished.length;j++){
    const changes={...unfinished[i],...unfinished[j]};
-   const raw=version===7?stringifySave({...initial(),...changes}):JSON.stringify(oldWire(version,changes));
+   const raw=version===8?stringifySave({...initial(),...changes}):JSON.stringify(oldWire(version,changes));
    expect(()=>parseSave(raw)).toThrow();
   }
  });
@@ -592,7 +598,7 @@ describe('multiple table save invariants',()=>{
    }
   }
  });
- it.each(['videopoker','holdem','dice'] as const)('includes the reserved %s stake in initial tracked equity',game=>{
+ it.each(['videopoker','holdem','dice','safe','treasure'] as const)('includes the reserved %s stake in initial tracked equity',game=>{
   // This helper only records wallet changes; model validity is checked on import.
   const previous={...initial(),balance:9900n,[game]:{hand:{stake:100n},rounds:[]}} as never;
   const next={...initial(),balance:10100n};
@@ -657,5 +663,53 @@ describe('holdem persistence replay',()=>{
   for(const state of [{hand:null,rounds:[round,round]},{hand,rounds:[round]},{hand:null,rounds:Array.from({length:10001},(_,i)=>({...round,id:`h-${i}`}))}]){
    expect(()=>parseSave(stringifySave({...initial(),holdem:state}))).toThrow();
   }
+ });
+});
+
+describe('safe and treasure saves', () => {
+ const safe = { id:'s', date, stake:100n, code:'123', guesses:['241'] };
+ const treasure = { id:'t', date, stake:100n, traps:[0,1,2,3,4], opened:[5,6] };
+ const unlocked = { ...safe, guesses:['241','123'], payout:500n, net:400n };
+ const collected = { ...treasure, payout:151n, net:51n };
+
+ it('adds empty tables to v7 without changing a previous table, reserved chips or player history', () => {
+  const save = {...initial(), activeGame:'dice' as const, screen:'table' as const,
+   balance:9800n, dice:{hand:diceHand(100n),rounds:[diceResult()]}, bets:[{id:'red',amount:100n}]};
+  const source = oldWire(7,save);
+  expect(parseSave(JSON.stringify(source))).toEqual(save);
+  for(const activeGame of ['safe','treasure']) {
+   expect(()=>parseSave(JSON.stringify({...source,activeGame}))).toThrow();
+  }
+ });
+
+ it.each([['safe',safe],['treasure',treasure]] as const)('restores a live %s table and its hidden layout', (game,hand) => {
+  const save = {...initial(),screen:'lobby' as const,balance:9900n,[game]:{hand,rounds:[]}};
+  const restored = recover(parseSave(stringifySave(save)));
+  expect(restored).toEqual({...save,screen:'table',activeGame:game});
+  expect(recover(parseSave(stringifySave(restored)))).toEqual(restored);
+ });
+
+ it('keeps final balances and results intact through export, import and reload', () => {
+  const save = {...initial(),balance:10451n,safe:{hand:null,rounds:[unlocked]},treasure:{hand:null,rounds:[collected]},
+   balanceHistory:[{id:'s',date,balance:10400n,kind:'safe' as const},{id:'t',date,balance:10451n,kind:'treasure' as const}]};
+  expect(recover(parseSave(stringifySave(save)))).toEqual(save);
+ });
+
+ it('rejects completed hands saved as live, tampered layouts, extra moves and impossible payouts', () => {
+  for (const [game,hand,round] of [['safe',safe,unlocked],['treasure',treasure,collected]] as const) {
+   for(const state of [
+    {hand:round,rounds:[]}, {hand:{...hand,stake:0n},rounds:[]}, {hand,rounds:[round]},
+    {hand:null,rounds:[round,round]}, {hand:null,rounds:[{...round,payout:round.payout+1n}]},
+    {hand:null,rounds:[{...round,net:round.net-1n}]}, {hand:null,rounds:[{...round,id:''}]},
+   ]) expect(()=>parseSave(stringifySave({...initial(),[game]:state}))).toThrow();
+  }
+  for(const change of [{code:'010'},{guesses:['123']},{guesses:['321','321']},{guesses:['123','456']}]) {
+   expect(()=>parseSave(stringifySave({...initial(),safe:{hand:{...safe,...change},rounds:[]}}))).toThrow();
+  }
+  for(const change of [{traps:[1,1,2]},{traps:[1,2,25]},{opened:[5,5]},{opened:[1]},{opened:[1,6]}]) {
+   expect(()=>parseSave(stringifySave({...initial(),treasure:{hand:{...treasure,...change},rounds:[]}}))).toThrow();
+  }
+  expect(()=>parseSave(stringifySave({...initial(),treasure:{hand:null,rounds:[{...collected,opened:[]}]}}))).toThrow();
+  expect(()=>parseSave(stringifySave({...initial(),safe:{hand:null,rounds:[{...unlocked,guesses:['321']}]}}))).toThrow();
  });
 });

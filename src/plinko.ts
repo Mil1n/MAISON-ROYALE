@@ -39,3 +39,15 @@ export function playPlinko(stake: bigint): PlinkoRound {
     ...evaluatePlinko(stake, path),
   };
 }
+
+export const PLINKO_COUNTS = [1, 2, 3, 5, 10] as const;
+export type PlinkoBatch = readonly PlinkoRound[];
+
+export function plinkoTotals(rounds: PlinkoBatch) {
+  let stake = 0n, payout = 0n;
+  for (const round of rounds) {
+    stake += round.stake;
+    payout += round.payout;
+  }
+  return { stake, payout, net: payout - stake };
+}

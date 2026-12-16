@@ -16,12 +16,13 @@ type Props = {
   extraChip?: bigint;
   label?: string;
   hint?: string;
+  allInHint?: string;
   error?: string;
 };
 
 export function StakePicker({
   selection, onChange, balance, disabled, minimum = 1n, step = 1n,
-  extraChip, label = 'ВЫБЕРИТЕ СУММУ', hint, error,
+  extraChip, label = 'ВЫБЕРИТЕ СУММУ', hint, allInHint, error,
 }: Props) {
   const id = useId();
   const maximum = balance - balance % step;
@@ -54,7 +55,7 @@ export function StakePicker({
         <button type="button" className={`all-in-button ${selection.mode === 'allin' ? 'active' : ''}`}
           disabled={disabled || maximum < minimum} aria-pressed={selection.mode === 'allin'}
           onClick={() => onChange({ mode: 'allin', value: maximum.toString() })}>
-          All In <small>{step === 1n ? 'Весь баланс' : 'Макс. ставка'}</small>
+          All In <small>{allInHint ?? (step === 1n ? 'Весь баланс' : 'Макс. ставка')}</small>
         </button>
       </div>
       {hint && <p className="amount-hint" id={`${id}-hint`}>{hint}</p>}

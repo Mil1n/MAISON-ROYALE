@@ -118,7 +118,7 @@
     radial-gradient(ellipse at 50% 35%, #244b3e, #112b24 65%, #10211a);
   box-shadow: inset 0 0 0 3px #62412674, inset 0 6px 24px #020f0bb3, 0 5px 0 #4e3822;
 }
-.plinko-field { position: relative; height: clamp(174px, 37vw, 296px); }
+.plinko-field { position: relative; height: clamp(174px, min(37vw, max(240px, 100svh - 650px)), 296px); }
 .plinko-peg, .plinko-ball {
   position: absolute;
   aspect-ratio: 1;
@@ -144,6 +144,7 @@
   list-style: none;
 }
 .plinko-pockets li {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: clamp(29px, 5vw, 42px);
@@ -158,10 +159,90 @@
 .plinko-pockets li[data-multiplier='2'] { background: #244734; color: #dfdfbd; }
 .plinko-pockets li[data-multiplier='6'] { background: #654624; color: #ffebc1; }
 .plinko-pockets li[data-multiplier='20'] { background: #79342f; color: #ffe2bd; }
-.plinko-pockets li[aria-current='true'] {
+.plinko-pockets li[data-hit='true'] {
   border-color: #ffda8b;
   box-shadow: 0 0 10px #f4bc6b60, inset 0 0 8px #f4bc6b38;
 }
+
+.plinko-ball[data-tint='1'] { background: radial-gradient(circle at 32% 24%, #fff, #bff5e3 25%, #48b18f 62%, #14654e); }
+.plinko-ball[data-tint='2'] { background: radial-gradient(circle at 32% 24%, #fff, #ffdbbb 25%, #d57e55 62%, #803928); }
+.plinko-hit {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 50%;
+  border: 1px solid #fff3cc;
+  color: #362311;
+  background: linear-gradient(#fff0bd, #dcaf61);
+  font-size: 11px;
+  box-shadow: 0 2px 6px #0006;
+}
+.plinko-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  align-items: center;
+  margin: 0 auto;
+  max-width: 670px;
+  min-height: 76px;
+  padding: 10px 0 8px;
+  color: var(--mini-muted);
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.plinko-summary div { padding: 0 6px; }
+.plinko-summary div:nth-child(2) { border-inline: 1px solid var(--mini-border); }
+.plinko-summary b { display: block; color: var(--mini-gold); font-size: 19px; margin-top: 2px; }
+.plinko-summary div:nth-child(2) b { font-size: 13px; color: #f3ebd7; }
+.mini-table:has(.plinko-board) { container-type: inline-size; }
+.plinko-stake .stake-controls { padding-block: 16px; }
+.plinko-stake .stake-action { flex-basis: 246px; align-self: center; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.plinko-stake .chips { gap: 10px; }
+.plinko-stake .stake-detail { text-align: center; }
+.plinko-stake .stake-detail b { color: #f4dda9; }
+.plinko-stake .stake-action .spin-button { letter-spacing: .03em; touch-action: manipulation; }
+.plinko-stake .chip-picker > .control-label { font-size: 10px; }
+.plinko-stake .stake-error, .plinko-stake .amount-hint { font-size: 11px; margin: 7px 0 0; line-height: 1.4; }
+.plinko-count { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.plinko-count-label { color: var(--mini-muted); font-size: 12px; }
+.plinko-count button {
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--mini-border);
+  border-radius: 6px;
+  background: #102f26;
+  color: #ecddbe;
+  font-size: 15px;
+  font-weight: 700;
+}
+.plinko-count button:hover { border-color: var(--mini-gold); }
+.plinko-count [aria-pressed='true'] {
+  background: #e0c185;
+  color: #182b21;
+  border-color: #fce2a7;
+  box-shadow: inset 0 -2px 0 #97694077;
+}
+@container (max-width: 709px) {
+  .plinko-stake .stake-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .plinko-stake .stake-action { grid-row: 1; grid-template-columns: auto minmax(0, 1fr); }
+  .plinko-stake .stake-detail { grid-area: 1 / 2; text-align: right; }
+  .plinko-count, .plinko-stake .spin-button { grid-column: 1 / -1; }
+}
+@container (max-width: 480px) {
+  .plinko-summary { min-height: 75px; font-size: 11px; }
+  .plinko-summary b { font-size: 16px; }
+  .plinko-summary div:nth-child(2) b { font-size: 11px; }
+  .plinko-hit { min-width: 16px; min-height: 16px; font-size: 10px; }
+}
+@container (max-width: 350px) {
+  .plinko-summary { min-height: 90px; }
+  .plinko-count-label, .plinko-stake .stake-detail { font-size: 11px; }
+}
+#plinko-panel .mini-history-scroll { max-height: 400px; }
+#plinko-panel .mini-history th { position: sticky; top: 0; background: #0c251e; }
 
 .mini-history { margin-top: 16px; }
 .mini-history summary {

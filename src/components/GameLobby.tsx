@@ -10,10 +10,14 @@ import slots from '../assets/lobby/slots.webp';
 import holdem from '../assets/lobby/holdem.webp';
 import dice from '../assets/lobby/dice.webp';
 import plinko from '../assets/lobby/plinko.webp';
+import safe from '../assets/lobby/safe.webp';
+import treasure from '../assets/lobby/treasure.webp';
 import '../lobby.css';
 
 type GameId = Save['activeGame'];
 const covers = {
+  safe: { src: safe, subtitle: 'Подберите код за 4 попытки' },
+  treasure: { src: treasure, subtitle: 'Найдите изумруды и заберите выигрыш' },
   roulette: { src: roulette, subtitle: 'Американское колесо' },
   blackjack: { src: blackjack, subtitle: 'Двадцать одно' },
   baccarat: { src: baccarat, subtitle: 'Punto Banco' },
@@ -38,7 +42,7 @@ export function GameLobby({ games, lastGame, onEnter, headingRef }: Props) {
         <img className="lobby-hero-image" src={hall} alt="" fetchPriority="high" />
         <div className="lobby-hero-copy">
           <h1 id="lobby-title" tabIndex={-1} ref={headingRef}>Игровой <em>зал</em></h1>
-          <p>Восемь игр с общим балансом виртуальных фишек.</p>
+          <p>{games.length} игр с общим балансом виртуальных фишек.</p>
           <button type="button" className="lobby-continue" onClick={() => onEnter(lastGame.id)}>
             <span>Продолжить <small>{lastGame.label}</small></span>
             <ArrowRight size={20} aria-hidden="true" />
@@ -53,6 +57,7 @@ export function GameLobby({ games, lastGame, onEnter, headingRef }: Props) {
             <li key={game.id}>
               <button type="button" className="lobby-card" data-table={game.id} onClick={() => onEnter(game.id)}>
                 <img src={covers[game.id].src} alt="" width={460} height={460} decoding="async" />
+                {(game.id === 'safe' || game.id === 'treasure') && <span className="lobby-new">Новинка</span>}
                 <span className="lobby-card-label">
                   <span><strong>{game.label}</strong><small>{covers[game.id].subtitle}</small></span>
                   <ArrowUpRight size={19} aria-hidden="true" />
