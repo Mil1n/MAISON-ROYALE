@@ -1,5 +1,5 @@
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import type { Ref } from 'react';
+import { ArrowRight, Star, ShoppingBag, Trophy, Users, ChartNoAxesCombined } from 'lucide-react';
+import { useState, type Ref, type CSSProperties } from 'react';
 import type { Save } from '../storage';
 import hall from '../assets/lobby/hall.webp';
 import roulette from '../assets/lobby/roulette.webp';
@@ -14,7 +14,10 @@ import safe from '../assets/lobby/safe.webp';
 import treasure from '../assets/lobby/treasure.webp';
 import '../lobby.css';
 
-type GameId = Save['activeGame'];
+import { arcadeGames, isArcade, type ArcadeGame } from '../arcade';
+import { arcadeInfo, categories, gameTabs, type Game } from '../catalog';
+import { levelInfo } from '../club';
+
 const covers = {
   safe: { src: safe, subtitle: 'Подберите код за 4 попытки' },
   treasure: { src: treasure, subtitle: 'Найдите изумруды и заберите выигрыш' },
@@ -26,47 +29,66 @@ const covers = {
   holdem: { src: holdem, subtitle: 'Техасский покер' },
   dice: { src: dice, subtitle: 'Pass Line' },
   plinko: { src: plinko, subtitle: 'Шарик и карманы выплат' },
-} satisfies Record<GameId, { src: string; subtitle: string }>;
-
+} satisfies Record<Exclude<Game,ArcadeGame>, { src: string; subtitle: string }>;
+export function Cover({id}:{id:Game}) {
+  if (!isArcade(id)) return <img src={covers[id].src} alt="" decoding="async"/>;
+  const i = arcadeGames.indexOf(id);
+  return <span aria-hidden="true" className="royale-art"
+    style={{'--column':(i%3)*50+'%', '--row':i>2?'100%':'0%'} as CSSProperties}/>;
+}
+export type Lounge = 'club'|'shop'|'tournament';
 type Props = {
-  games: readonly { id: GameId; label: string }[];
-  lastGame: { id: GameId; label: string };
-  onEnter: (game: GameId) => void;
+  save: Save;
+  onEnter: (game: Game) => void;
   headingRef: Ref<HTMLHeadingElement>;
+  onFavorite: (game:Game) => void;
+  open: (tab:Lounge) => void;
 };
 
-export function GameLobby({ games, lastGame, onEnter, headingRef }: Props) {
-  return (
-    <div className="game-lobby">
-      <section className="lobby-hero" aria-labelledby="lobby-title">
-        <img className="lobby-hero-image" src={hall} alt="" fetchPriority="high" />
-        <div className="lobby-hero-copy">
-          <h1 id="lobby-title" tabIndex={-1} ref={headingRef}>Игровой <em>зал</em></h1>
-          <p>{games.length} игр с общим балансом виртуальных фишек.</p>
-          <button type="button" className="lobby-continue" onClick={() => onEnter(lastGame.id)}>
-            <span>Продолжить <small>{lastGame.label}</small></span>
-            <ArrowRight size={20} aria-hidden="true" />
-          </button>
-        </div>
-      </section>
-
-      <section className="lobby-library" aria-labelledby="lobby-library-title">
-        <h2 id="lobby-library-title">Выберите игру</h2>
-        <ul className="lobby-cards">
-          {games.map(game => (
-            <li key={game.id}>
-              <button type="button" className="lobby-card" data-table={game.id} onClick={() => onEnter(game.id)}>
-                <img src={covers[game.id].src} alt="" width={460} height={460} decoding="async" />
-                {(game.id === 'safe' || game.id === 'treasure') && <span className="lobby-new">Новинка</span>}
-                <span className="lobby-card-label">
-                  <span><strong>{game.label}</strong><small>{covers[game.id].subtitle}</small></span>
-                  <ArrowUpRight size={19} aria-hidden="true" />
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+export function GameLobby({save,onEnter,headingRef,onFavorite,open}:Props) {
+  const [filter,setFilter] = useState('Все');
+  const {favorites,count,tournament} = save.club;
+  const {level,title} = levelInfo(count);
+  const started = Boolean(save.club.visited || count || save.bets.length || save.activeGame !== 'roulette' || save.rounds.length);
+  const chosen = save.activeGame;
+  const last = gameTabs.find(g=>g.id===chosen)!;
+  const games = gameTabs.filter(g=>filter==='Все'||(filter==='Избранное'?favorites:categories[filter]).includes(g.id));
+  return <div className="game-lobby">
+    <section className="lobby-hero" aria-labelledby="lobby-title">
+      {started ? <Cover id={last.id}/> : <img className="lobby-hero-image" src={hall} alt="" fetchPriority="high"/>}
+      <div className="lobby-hero-copy">
+        <div className="lobby-overline">MAISON ROYALE　 /　 {gameTabs.length} ИГР</div>
+        <h1 id="lobby-title" tabIndex={-1} ref={headingRef}>Игровой <em>зал</em></h1>
+        <p>{started ? 'Ваш последний стол' : 'Общий баланс виртуальных фишек для всех столов.'}</p>
+        <button type="button" className="lobby-continue" onClick={()=>onEnter(last.id)}>
+          <span>{started?'Продолжить':'Начать игру'}<small>{last.label}</small></span><ArrowRight size={20}/>
+        </button>
+      </div>
+    </section>
+    <div className="lounge-actions">
+      <button onClick={()=>open('club')}><Trophy/> <span>Мой клуб<small>{title} · Уровень {level}</small></span></button>
+      <button onClick={()=>open('shop')}><ShoppingBag/> <span>Магазин<small>Оформление и коллекция</small></span></button>
+      <button onClick={()=>open('tournament')}><Users/> <span>Вечер с друзьями<small>{tournament?'Мой турнир':'Турнир на 2–6 игроков'}</small></span></button>
+      <button onClick={()=>document.getElementById('finances')?.scrollIntoView()}><ChartNoAxesCombined/> <span>Статистика<small>Баланс и результаты</small></span></button>
     </div>
-  );
+    <section className="lobby-library" aria-label="Выберите игру">
+      <div className="lobby-filters">
+        {['Все','Избранное',...Object.keys(categories)].map(label=>
+          <button key={label} aria-pressed={filter===label} onClick={()=>setFilter(label)}>{label}</button>)}
+      </div>
+      {!games.length && <p>Нажмите звезду на карточке игры, чтобы закрепить её в избранном.</p>}
+      <ul className="lobby-cards">
+        {games.map(({id,label})=><li key={id}>
+          <button className="lobby-card" data-table={id} onClick={()=>onEnter(id)}>
+            <Cover id={id}/>
+            {isArcade(id) && <span className="lobby-new">Новинка</span>}
+            <span className="lobby-card-label"><span><strong>{label}</strong>
+              <small>{isArcade(id)?arcadeInfo[id].caption:covers[id].subtitle}</small></span></span>
+          </button>
+          <button className="lobby-star" aria-label={'Избранное · '+label} aria-pressed={favorites.includes(id)}
+            onClick={()=>onFavorite(id)}><Star size={18}/></button>
+        </li>)}
+      </ul>
+    </section>
+  </div>;
 }

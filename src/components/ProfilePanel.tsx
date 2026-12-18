@@ -3,6 +3,7 @@ import { ArrowDownToLine, ArrowLeft, Check, Plus, Settings2, UserRoundPen } from
 import { money, parseMoneyInput } from '../game';
 import { PROFILE_AVATARS, PROFILE_NAME_LIMIT, type PlayerProfile, type ProfileAvatar, type ProfileDetails } from '../profiles';
 import { reservedChips } from '../storage';
+import { Emblem } from './Club';
 import '../profiles.css';
 
 export function ProfileIcon({ avatar }: { avatar: ProfileAvatar }) {
@@ -24,7 +25,7 @@ function ProfileList({ profiles, activeId, selectedId, onSelect, switching }: Li
         <li key={profile.id}>
           <button type="button" className="profile-row" aria-pressed={profile.id === selectedId}
             disabled={switching && profile.id === activeId} onClick={() => onSelect(profile.id)}>
-            <ProfileIcon avatar={profile.avatar} />
+            <Emblem profile={profile} />
             <span className="profile-row-copy">
               <strong>{profile.name}</strong>
               <small title={money(profile.save.balance)}>{money(profile.save.balance)} фишек</small>
@@ -161,7 +162,7 @@ function ProfileAccount({ profile, canDelete, onAdjust, onEdit, onDelete, onExpo
   return (
     <div className="profile-account">
       <div className="profile-account-heading">
-        <ProfileIcon avatar={profile.avatar} />
+        <Emblem profile={profile} />
         <h3>{profile.name}</h3>
       </div>
       <dl className="profile-wallet">

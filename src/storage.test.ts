@@ -37,18 +37,18 @@ describe('exact save serialization',()=>{
   const parsed=parseSave(stringifySave({...initial(),screen:'lobby',activeGame:'holdem',pending:won()}));
   expect(recover(parsed)).toMatchObject({screen:'table',activeGame:'roulette',balance:13600n,pending:null});
  });
- it('starts a version 8 save with a bigint balance under the existing storage key',()=>{
-  expect(initial()).toEqual({version:8,animationSpeed:'normal',balanceHistory:[],baccarat:{rounds:[]},videopoker:{hand:null,rounds:[]},dice:{hand:null,rounds:[]},slots:{rounds:[]},plinko:{rounds:[]},safe:{hand:null,rounds:[]},treasure:{hand:null,rounds:[]},holdem:{hand:null,rounds:[]},activeGame:'roulette',blackjack:{hand:null,rounds:[]},balance:10000n,bets:[],lastBets:[],rounds:[],sound:true,autoSpin:true,pending:null});
+ it('starts a version 9 save with a bigint balance under the existing storage key',()=>{
+  expect(initial()).toEqual({version:9,arcade:{hand:null,rounds:[]},club:{visited:false,favorites:[],owned:[],equipped:[],music:0,effects:75,played:[],earned:[],count:0,tournament:null},animationSpeed:'normal',balanceHistory:[],baccarat:{rounds:[]},videopoker:{hand:null,rounds:[]},dice:{hand:null,rounds:[]},slots:{rounds:[]},plinko:{rounds:[]},safe:{hand:null,rounds:[]},treasure:{hand:null,rounds:[]},holdem:{hand:null,rounds:[]},activeGame:'roulette',blackjack:{hand:null,rounds:[]},balance:10000n,bets:[],lastBets:[],rounds:[],sound:true,autoSpin:true,pending:null});
   expect(KEY).toBe('maison-royale-v1');
  });
  it('round trips balances, bets, history and signed results far above Number.MAX_SAFE_INTEGER',()=>{
   const huge=12345678901234567890123456789012345678901234567890n;
   const save={...initial(),balance:huge,bets:[{id:'red',amount:huge}],lastBets:[{id:'n:00',amount:huge}],rounds:[won('huge-win',huge),lost('huge-loss',huge)],autoSpin:false};
   const serialized=stringifySave(save,2),json=JSON.parse(serialized);
-  expect(json.version).toBe(8);
+  expect(json.version).toBe(9);
   expect(json.balance).toBe(huge.toString());
   expect(json.rounds[1].net).toBe((-huge).toString());
-  expect(serialized).toContain('\n  "version": 8');
+  expect(serialized).toContain('\n  "version": 9');
   expect(parseSave(serialized)).toEqual(save);
  });
  it('credits an unlimited interrupted double-zero payout exactly once',()=>{
@@ -80,7 +80,7 @@ describe('version 1 migration',()=>{
  it('preserves a one-billion balance, numeric history and legacy pending without a payout cap',()=>{
   const history=legacyWon('history'),pending=legacyWon('pending');
   const parsed=parseSave(JSON.stringify({...legacy(),balance:1000000000,lastBets:pending.bets,rounds:[history],pending}));
-  expect(parsed.version).toBe(8);
+  expect(parsed.version).toBe(9);
   expect(parsed.autoSpin).toBe(true);
   expect(parsed.balance).toBe(1000000000n);
   expect(parsed.rounds[0]).toEqual({...history,bets:[{id:'n:0',amount:1000000000n}],stake:1000000000n,payout:36000000000n,net:35000000000n});
@@ -200,13 +200,13 @@ describe('shared blackjack saves and migration',()=>{
   const huge=10n**100n+7n;
   const save={...initial(),balance:huge,bets:[{id:'black',amount:huge}],lastBets:[{id:'n:00',amount:200n}],rounds:[won('roulette-history',huge)],autoSpin:false};
   const old=JSON.parse(stringifySave(save));old.version=2;delete old.blackjack;delete old.activeGame;
-  expect(parseSave(JSON.stringify(old))).toEqual(save);
+  expect(parseSave(JSON.stringify(old))).toEqual({...save,club:{...save.club,count:1,played:['roulette']}});
  });
  it('migrates an old v2 pending roulette result with the full payout and empty blackjack state',()=>{
   const huge=10n**80n;
   const old=JSON.parse(stringifySave({...initial(),balance:huge,pending:won('pending',huge)}));old.version=2;delete old.blackjack;delete old.activeGame;
   const restored=recover(parseSave(JSON.stringify(old)));
-  expect(restored.version).toBe(8);
+  expect(restored.version).toBe(9);
   expect(restored.activeGame).toBe('roulette');
   expect(restored.blackjack).toEqual({hand:null,rounds:[]});
   expect(restored.balance).toBe(huge*37n);
@@ -358,7 +358,7 @@ describe('version 4 settings and wallet history',()=>{
   const save={...initial(),balance:10n**80n,activeGame:'blackjack' as const,blackjack:{hand:activeBlackjack(),rounds:[blackjackNatural()]}};
   const old=JSON.parse(stringifySave(save));old.version=3;
   delete old.animationSpeed;delete old.balanceHistory;delete old.baccarat;
-  expect(parseSave(JSON.stringify(old))).toEqual(save);
+  expect(parseSave(JSON.stringify(old))).toEqual({...save,club:{...save.club,count:1,played:['blackjack']}});
  });
  it.each(['slow','normal','fast'] as const)('persists the %s animation setting',animationSpeed=>{
   const save={...initial(),animationSpeed};
@@ -435,7 +435,7 @@ describe('migration from version 4',()=>{
   const save={...tracked,activeGame:'baccarat' as const,baccarat:{rounds:[baccaratResult()]},rounds:[lost()],blackjack:{hand:null,rounds:[blackjackNatural()]}};
   const old=JSON.parse(stringifySave(save));old.version=4;
   delete old.videopoker;delete old.dice;delete old.slots;delete old.plinko;delete old.holdem;
-  expect(parseSave(JSON.stringify(old))).toEqual(save);
+  expect(parseSave(JSON.stringify(old))).toEqual({...save,club:{...save.club,count:3,played:['roulette', 'blackjack', 'baccarat']}});
  });
  it.each(['videopoker','dice','holdem'])('rejects the new %s table in v4',activeGame=>{
   expect(()=>parseSave(JSON.stringify({...wire(),version:4,activeGame}))).toThrow();
@@ -494,7 +494,7 @@ describe('Pass Line dice migration and saves',()=>{
   const source=oldWire(5,{activeGame:'dice',balance,bets,balanceHistory,dice});
   const parsed=recover(parseSave(JSON.stringify(source)));
   expect(parsed).toEqual({
-   ...initial(),activeGame:'dice',balance,bets,balanceHistory,dice,
+   ...initial(),club:{...initial().club,count:1,played:['dice']},activeGame:'dice',balance,bets,balanceHistory,dice,
   });
   expect(recover(parseSave(stringifySave(parsed)))).toEqual(parsed);
  });
@@ -509,7 +509,7 @@ describe('Pass Line dice migration and saves',()=>{
  it('restores v6 dice history with the selected slots table and exact wallet intact',()=>{
   const save={...initial(),screen:'table' as const,activeGame:'slots' as const,balance:10100n,dice:{hand:null,rounds:[diceResult()]}};
   const parsed=recover(parseSave(JSON.stringify(oldWire(6,save))));
-  expect(parsed).toEqual(save);
+  expect(parsed).toEqual({...save,club:{...save.club,count:1,played:['dice']}});
   const source=JSON.parse(stringifySave(parsed));
   for(const change of [{outcome:'loss'},{payout:'201'},{net:'101'},{rolls:[[3,3],[1,2]]},{rolls:[[3,3],[3,4],[2,4]]}]){
    const copy=structuredClone(source);Object.assign(copy.dice.rounds[0],change);
@@ -577,16 +577,16 @@ describe('Plinko save state',()=>{
 });
 
 describe('multiple table save invariants',()=>{
- it.each([5,6,7,8] as const)('rejects every pair of simultaneous unfinished hands and spins in v%s',version=>{
+ it.each([5,6,7,8,9] as const)('rejects every pair of simultaneous unfinished hands and spins in v%s',version=>{
   const dice=version!==6?[{dice:{hand:diceHand(),rounds:[]}}]:[];
-  const vault=version===8?[
+  const vault=version>=8?[
    {safe:{hand:{id:'safe',date,stake:100n,code:'123',guesses:[]},rounds:[]}},
    {treasure:{hand:{id:'treasure',date,stake:100n,traps:[1,2,3],opened:[]},rounds:[]}},
   ]:[];
   const unfinished=[{pending:won()},{blackjack:{hand:activeBlackjack(),rounds:[]}},{videopoker:{hand:pokerHand(),rounds:[]}},{holdem:{hand:holdemHand(),rounds:[]}},...dice,...vault];
   for(let i=0;i<unfinished.length;i++)for(let j=i+1;j<unfinished.length;j++){
    const changes={...unfinished[i],...unfinished[j]};
-   const raw=version===8?stringifySave({...initial(),...changes}):JSON.stringify(oldWire(version,changes));
+   const raw=version===9||version===8?JSON.stringify({...JSON.parse(stringifySave({...initial(),...changes})),version}):JSON.stringify(oldWire(version,changes));
    expect(()=>parseSave(raw)).toThrow();
   }
  });
@@ -676,7 +676,7 @@ describe('safe and treasure saves', () => {
   const save = {...initial(), activeGame:'dice' as const, screen:'table' as const,
    balance:9800n, dice:{hand:diceHand(100n),rounds:[diceResult()]}, bets:[{id:'red',amount:100n}]};
   const source = oldWire(7,save);
-  expect(parseSave(JSON.stringify(source))).toEqual(save);
+  expect(parseSave(JSON.stringify(source))).toEqual({...save,club:{...save.club,count:1,played:['dice']}});
   for(const activeGame of ['safe','treasure']) {
    expect(()=>parseSave(JSON.stringify({...source,activeGame}))).toThrow();
   }

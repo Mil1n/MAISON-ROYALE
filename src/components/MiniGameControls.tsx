@@ -39,6 +39,7 @@ export function MiniGameStake({ balance, disabled = false, action, onStake, cont
     onStake(stake);
   }
 
+  if (inPlay && inPlay.note===null) return null;
   if (inPlay) return <p className="vault-note">{inPlay.note}</p>;
 
   return (

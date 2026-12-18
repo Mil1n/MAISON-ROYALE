@@ -1,0 +1,94 @@
+.arc-stage {
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  gap:20px; min-height:285px; margin:12px; padding:24px 12px;
+  color:#efd9a5; text-align:center; font-size:14px; border:1px solid #dcb78378; border-radius:12px;
+  background:repeating-linear-gradient(45deg,transparent 0 3px,#fff1db06 3px 4px),radial-gradient(ellipse at 50% 30%,#19553e,#08251e);
+  box-shadow:inset 0 0 0 5px #1f0a0a30,inset 0 10px 28px #1f0a0a55;
+}
+.arcade[data-game="heist"] .arc-stage {background:radial-gradient(ellipse,#344450,#121c27)}
+.arcade[data-game="duel"] .arc-stage {background:linear-gradient(110deg,#5b1720,#221d25 49%,#102946)}
+.arc-stage p {margin:0; color:#d5e0d6; font-size:13px}
+.arc-row {display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; max-width:100%}
+.arc-stage button,.arc-stage input {
+  padding:11px 16px; border:1px solid #c6ac7066; background:#0516119e; color:#efdeb8;
+  border-radius:8px; min-height:45px; font-weight:bold; overflow-wrap:anywhere;
+}
+.arc-stage input {font-size:19px; text-align:center; width:83px}
+.arc-stage button small {display:block; font-size:12px; font-weight:400}
+.arc-stage button:is(:hover,:focus-visible):not(:disabled),.arc-stage button[aria-pressed=true] {
+  border-color:#ffdc91; box-shadow:0 0 0 2px #c0995054; background:#654815;
+}
+.arc-stage .arc-collect {background:#e5c27b; color:#201904}
+.arc-stage .signals button,.signal-code {font:32px Georgia; letter-spacing:3px}
+.arc-stage .lockers button {font:26px Georgia; background:linear-gradient(140deg,#4f5c66,#16242f); border:4px ridge #a29070; padding:20px}
+.bank-emblem {font:85px Georgia; text-shadow:0 4px 12px #0008}
+.bank-emblem small {display:block; font:11px 'Table Sans'; letter-spacing:3px}
+.arcade .mini-guide p:last-of-type {margin-bottom:14px}
+.arcade[data-game=racing] .arc-stage {padding:10px}
+.racetrack {display:grid; gap:5px; width:100%}
+.arc-stage .lane {
+  display:grid; width:100%; align-items:center; grid-template-columns:104px 1fr 22px; gap:10px;
+  text-align:left; font-size:14px; padding:4px 8px; color:var(--silk);
+}
+.lane small {color:#ebdaba; white-space:nowrap; font-size:11px}
+.stretch {position:relative; margin-right:62px; height:42px}
+.stretch::before {content:''; position:absolute; right:-56px; top:0; bottom:0; width:9px;
+  background:repeating-conic-gradient(#fff9 0 25%,#1119 0 50%) 0 0 / 8px 8px}
+.runner {position:absolute; left:var(--finish); width:64px; top:0}
+.arcade[data-busy=true] .runner {animation:gallop var(--duration) linear both}
+.arcade[data-busy=true] .racer {animation:bob .24s ease-in-out infinite alternate}
+.arcade[data-busy=true] .stride {animation:stride .24s ease-in-out infinite alternate; transform-origin:50% 60%}
+.arcade[data-busy=true] .rear {animation-direction:alternate-reverse}
+@keyframes gallop {0%{left:0} 33%{left:var(--early)} 68%{left:var(--middle)} 98%,100%{left:var(--finish)}}
+@keyframes stride {from{transform:rotate(-16deg)} to{transform:rotate(15deg)}}
+@keyframes bob {to{transform:translateY(-3px) rotate(-4deg)}}
+.prize-ring {
+  position:relative; width:min(340px,96%); aspect-ratio:1; border-radius:50%;
+  border:7px ridge #cc9b51; box-shadow:0 7px 25px #000c; container-type:inline-size;
+}
+.prize-ring::after {content:'▼'; position:absolute; top:-8%; left:50%; transform:translateX(-50%); color:#ffde92;
+  font:12cqw Georgia; text-shadow:0 2px 6px #000}
+.prize-ring b {position:absolute; inset:34%; display:grid; place-items:center; background:radial-gradient(#ffe8a3,#ae7436);
+  color:#36200d; border:5px double; border-radius:50%; font:18cqw Georgia; box-shadow:0 2px 10px #000a}
+.prize-disk {
+  position:absolute; inset:0; border-radius:50%; transform:rotate(var(--stop));
+  background:conic-gradient(from -33.75deg,#ad7328 22.5deg,transparent 22.5deg),
+    repeating-conic-gradient(from -11.25deg,#142631 0 22.5deg,#932839 22.5deg 45deg,#142631 45deg 67.5deg,#137056 67.5deg 90deg);
+}
+.prize-disk span {position:absolute; inset:0; text-align:center; padding-top:5%; font-size:6cqw; font-weight:bold; color:#ffedc8}
+.arcade[data-busy=true] .prize-disk {animation:prize-spin var(--duration) cubic-bezier(.14,.66,.17,1) both}
+@keyframes prize-spin {from{transform:rotate(0)} to{transform:rotate(var(--stop))}}
+.arc-card {
+  display:grid; place-items:center; width:clamp(50px,11vw,96px); aspect-ratio:.72;
+  background:linear-gradient(145deg,#fff,#eaddbd); border-radius:8px; font:bold clamp(18px,4vw,36px) Georgia; box-shadow:0 5px 15px #0006;
+}
+.arc-back {background:repeating-linear-gradient(45deg,#102b23 0 4px,#284639 4px 6px); border:3px double #bda06a}
+.duel-cards {gap:44px}
+.duel-cards .arc-card {margin-top:8px; width:clamp(76px,15vw,98px)}
+.arcade[data-busy=true] .duel-cards .arc-card {animation:flip-card var(--duration) ease both}
+@keyframes flip-card {0%,30%{transform:rotateY(90deg)} 100%{transform:rotateY(0)}}
+.arc-stage .dice-tray button {font:clamp(31px,7vw,68px)/1 sans-serif; padding:4px; background:#0f3449; color:#fff5da}
+.dice-tray button[aria-pressed=true] {transform:translateY(-8px); color:#ffdc91}
+.arcade .mini-table>.spin-button {width:calc(100% - 24px); margin:0 12px 12px}
+@media (max-width:560px) {
+  .arc-stage {margin:6px; padding:18px 6px}
+  .arc-row {gap:5px}
+  .arc-stage button {padding:9px; font-size:13px}
+  .arc-stage .lane {grid-template-columns:76px 1fr 12px; font-size:12px; gap:4px}
+  .arc-stage .lane small {font-size:10px}
+  .arc-stage .dice-tray button {padding:2px; font-size:9vw}
+  .arc-card {width:42px}
+  .arc-stage .signals button {font-size:23px}
+  .arcade[data-game=racing] .arc-stage {padding:6px}
+  .stretch {margin-right:48px; height:34px}
+  .stretch::before {right:-44px}
+  .runner {width:50px}
+}
+@media(prefers-reduced-motion:reduce) {.arcade * {animation:none!important}}
+.arc-stage .dice-tray button:disabled {opacity:1; cursor:default}
+.arc-stage .dice-tray button {border-radius:16%; background:linear-gradient(145deg,#305989,#12243b); border:1px solid #9ab5d7; box-shadow:inset 0 0 0 3px #ffffff12,0 6px 0 #071425,0 8px 10px #0006}
+.arc-stage .dice-tray button span {display:block; transform:translateY(-.04em)}
+@media(prefers-reduced-motion:no-preference) {
+  .dice-tray button:not(:disabled) span {animation:dice-drop .35s ease-out}
+  @keyframes dice-drop {from{transform:translateY(-36px) rotate(-120deg)}}
+}
