@@ -70,15 +70,15 @@ export function parseProfileBook(raw: string | null): ProfileBook {
   return { format: FORMAT, version: 1, activeId: value.activeId, profiles };
 }
 
-export function loadProfiles(): { book: ProfileBook; raw: string | null; warning: string } {
+export function loadProfiles(): { book: ProfileBook; raw: string | null; warning: string; damaged: string | null } {
   let raw = null;
   try {
     raw = localStorage.getItem(KEY);
-    return { book: parseProfileBook(raw), raw, warning: '' };
+    return { book: parseProfileBook(raw), raw, warning: '', damaged:null };
   } catch {
     return {
       book: initialBook(),
-      raw,
+      raw, damaged:raw,
       warning: 'Не удалось прочитать сохранение. Сейчас открыт временный профиль с начальным балансом.',
     };
   }
@@ -88,7 +88,7 @@ type WriteResult = { status: 'saved'; raw: string } | { status: 'changed' | 'una
 export function persistProfiles(book: ProfileBook, previousRaw: string | null): WriteResult {
   try {
     if (localStorage.getItem(KEY) !== previousRaw) return { status: 'changed' };
-    const raw = JSON.stringify(book, (_key, value: unknown) => typeof value === 'bigint' ? value.toString() : value);
+    const raw = serializeBook(book);
     localStorage.setItem(KEY, raw);
     return { status: 'saved', raw };
   } catch {
@@ -149,4 +149,23 @@ export function removeProfile(book: ProfileBook, id: string): ProfileBook {
   const profiles = book.profiles.filter(profile => profile.id !== id);
   const activeId = book.activeId === id ? profiles[0].id : book.activeId;
   return { ...book, activeId, profiles };
+}
+
+export function serializeBook(book:ProfileBook) {
+  return JSON.stringify(book, (_key,value:unknown)=>typeof value==='bigint'?value.toString():value);
+}
+
+/** Explicit, reversible via backup. Keep open games, wallet, cosmetics and earned badges. */
+export function compactBook(book:ProfileBook):ProfileBook {
+  return {...book,profiles:book.profiles.map(profile=>{
+    const save = {...profile.save};
+    for (const id of ['dice','slots','blackjack','holdem','baccarat','videopoker','plinko','safe','treasure'] as const) {
+      const current = save[id];
+      Object.assign(save,{[id]:{...current,rounds:current.rounds.slice(0,100)}});
+    }
+    save.rounds = save.rounds.slice(0,100);
+    save.arcade = {...save.arcade,rounds:save.arcade.rounds.slice(0,100)};
+    save.balanceHistory = save.balanceHistory.slice(-100);
+    return {...profile,save};
+  })};
 }

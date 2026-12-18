@@ -1,8 +1,11 @@
+import { isArcade, type ArcadeGame } from '../arcade';
+import { arcadeInfo } from '../catalog';
 import { SLOT_CHERRY_PAIR_RETURN, SLOT_RTP, SLOT_SYMBOLS } from '../slots';
 import { SAFE_RETURNS, TRAP_COUNTS } from '../vault';
 import { PLINKO_MULTIPLIERS, PLINKO_ROWS, PLINKO_RTP } from '../plinko';
 
-export function AddedGameRules({ game }: { game:'videopoker'|'slots'|'holdem'|'dice'|'plinko'|'safe'|'treasure' }) {
+export function AddedGameRules({ game }: { game:ArcadeGame|'videopoker'|'slots'|'holdem'|'dice'|'plinko'|'safe'|'treasure' }) {
+  if (isArcade(game)) return <div className="rules-content">{arcadeInfo[game].rules.map(line => <p key={line}>{line}</p>)}</div>;
   if (game === 'safe') return <div className="rules-content">
     <p>В коде три разные цифры от 1 до 9. У вас четыре попытки. Введите цифры на панели или клавиатуре и нажмите «Проверить» или Enter. Последнюю цифру можно стереть клавишей Backspace.</p>
     <p>Галочка означает, что цифра на месте. Стрелки указывают на верную цифру в другой позиции. Крестик означает, что такой цифры в коде нет. Один и тот же вариант нельзя проверить дважды.</p>

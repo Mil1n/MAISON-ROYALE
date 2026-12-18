@@ -1,0 +1,146 @@
+.club,.storage-tools {font-size:14px; color:#e7dfc8; overflow-wrap:anywhere}
+.club p,.storage-tools p {font-size:13px; color:#b9cbbd; line-height:1.55; margin:14px 0}
+.club h3 {font:normal 25px Georgia; color:#f1d49b; margin:18px 0 12px}
+.club-btn,.tourney-form :is(input,select) {
+  display:flex; align-items:center; justify-content:center; gap:7px; padding:9px 14px; min-height:44px;
+  background:#102922; color:#ecdcbb; border:1px solid #dcb78355; border-radius:8px;
+  font:500 13px 'Table Sans',sans-serif;
+}
+.club-btn:is(:hover,:focus-visible):not(:disabled) {border-color:#f8d58d}
+.club-btn[aria-pressed=true],.tourney-form button[type=submit] {background:#ecd095; color:#271d12}
+.table-menu,.shop-grid,.badge-grid,.tourney-form {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+.table-menu {grid-template-columns:repeat(3,minmax(0,1fr))}
+.table-menu button {justify-content:start; text-align:left; font-size:14px}
+.table-menu button span {width:26px; font-size:22px; text-align:center}
+.member-card {
+  display:flex; gap:24px; align-items:center; padding:24px; border-radius:12px; border:1px solid #bea36b88;
+  background:linear-gradient(100deg,#191b15e8,#182c23eb 42%,#121a1960),url('./assets/lobby/hall.webp') center / cover;
+}
+.member-card h3 {margin-top:0; font-size:30px}
+.member-card .profile-icon {width:75px; height:75px; font-size:39px}
+.member-card progress {display:block; accent-color:#e4c283; margin:8px 0; height:8px; max-width:100%}
+.member-card>div {min-width:0}
+.club-facts {display:grid; grid-template-columns:repeat(auto-fit,minmax(126px,1fr)); gap:8px; margin:18px 0}
+.club-facts span,.badge-grid>div {
+  background:#04161155; padding:14px; border:1px solid #e6ca8b23; border-radius:9px;
+  color:#b9c9b9; font-size:12px; overflow-wrap:anywhere;
+}
+.club-facts b {display:block; font-size:18px; margin-top:4px; color:#f1d49b}
+.club-facts b.negative {color:#ef9e8d}
+.club-facts b.positive {color:#b4daa1}
+.badge-grid>div {display:flex; align-items:center; gap:14px}
+.badge-grid b {font-weight:600; font-size:15px}
+.badge-grid small {font-size:12px; display:block; margin-top:4px}
+.badge-grid svg {flex:none}
+.badge-grid [data-earned=true] {border-color:#d6b36788; color:#ffda8f; background:#d6b36714}
+.shop-filter {display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+.shop-filter strong {margin-left:auto; color:#f4d296}
+.shop-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+.shop-grid article {display:grid; align-content:start; text-align:center; gap:6px; border:1px solid #d2b57944;
+ padding:12px; border-radius:10px; background:#081d1a96}
+.shop-grid small {color:#b9c9b9}
+.shop-grid .club-btn {padding:8px 4px; margin-top:4px}
+.swatch {display:grid; place-items:center; font:40px Georgia; height:80px; background:radial-gradient(#9b733b,#332014);
+ border-radius:6px; color:#ffe09f; text-shadow:0 2px 6px #0007}
+[data-item=platinum] .swatch,[data-item=frost] .swatch,[data-item=knight] .swatch {background:radial-gradient(#819ca6,#233443); color:#e0f6ff}
+[data-item=wine] .swatch,[data-item=ruby] .swatch {background:radial-gradient(#a2394d,#481725)}
+[data-item=blue] .swatch,[data-item=midnight] .swatch,[data-item=night] .swatch {background:radial-gradient(#214a73,#0f192a)}
+[data-equipped~=sun] {border:3px double #ffe3a2; box-shadow:0 0 9px #f4be5b97}
+[data-equipped~=frost] {border:3px double #c2eaff; box-shadow:0 0 10px #7cbdf3ad}
+[data-equipped~=knight] {color:#c2eaff}
+[data-equipped~=crown] {color:#fde296}
+[data-style~=night] {background:radial-gradient(ellipse at 30% 13%,#22375b,#0d1324)}
+[data-style~=amber] {background:radial-gradient(ellipse at 30% 13%,#513420,#160d0a)}
+:is([data-style~=night],[data-style~=amber]) :is(.header,.lounge-actions button,.lobby-filters button:not([aria-pressed=true]),.balance-chart) {background:#100f1c59}
+[data-style~=gold] .chip {--chip:#b58838}
+[data-style~=platinum] .chip {--chip:#829eaf}
+:is([data-style~=gold],[data-style~=platinum]) .chip>span {color:#161815; text-shadow:0 1px 2px #fff3}
+[data-style~=wine] {--cloth:#711f33}
+[data-style~=blue] {--cloth:#1e4c81}
+:is([data-style~=wine],[data-style~=blue]) :is(.casino-table,.bj-felt,.holdem-felt,.vp-felt,.baccarat-felt,.arc-stage,.mini-table,.plinko-board,.dice-felt,.vault-stage,.slots-machine) {
+  background:repeating-linear-gradient(45deg,transparent 0 3px,#fff1db06 3px 4px),radial-gradient(ellipse at 50% 30%,var(--cloth),#12171d);
+}
+[data-style~=ruby] {--deck:#83253b; --face:#ffe2db}
+[data-style~=midnight] {--deck:#153665; --face:#dfedff}
+:is([data-style~=ruby],[data-style~=midnight]) :is(.bj-card,.vp-card,.holdem-card,.baccarat-card,.arc-card) {background:linear-gradient(135deg,#fffefa,var(--face))}
+:is([data-style~=ruby],[data-style~=midnight]) :is(.bj-card--back,.vp-card--back,.holdem-card--back,.arc-back) {
+  background:repeating-linear-gradient(45deg,#ffdf9a12 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,#ffdf9a21 0 2px,transparent 2px 6px),var(--deck);
+}
+.tourney-form label {display:grid; gap:6px; font-size:12px}
+.tourney-form :is(input,select) {min-width:0; width:100%; font-size:16px}
+.tourney-form button[type=submit],.tourney-form p {grid-column:1/-1}
+.end-contest {margin-top:20px; color:#e2af93}
+.contest .mini-layout {grid-template-columns:1fr}
+.contest .mini-guide {padding:12px 16px}
+.contest .mini-guide h2 {font:20px Georgia; margin:0}
+.playback-settings label {width:100%; justify-content:space-between}
+.playback-settings input {accent-color:#e6c688; max-width:100%}
+.storage-tools {margin:0 0 24px; color:#b9cbbd; font-size:12px}
+.storage-tools summary {cursor:pointer; padding:10px 0}
+.bottom-tools>div {flex-wrap:wrap}
+.bottom-tools button {font-size:12px}
+.royal-win {position:fixed; z-index:29; top:12%; left:50%; transform:translateX(-50%); pointer-events:none; text-align:center; width:min(92%,560px)}
+.royal-win strong {display:inline-block; background:linear-gradient(130deg,#ffe9b0,#c99a47); color:#2e1c0c; padding:16px 24px;
+  border:3px double #997736; border-radius:9px; box-shadow:0 4px 24px #0008; font:600 19px Georgia; overflow-wrap:anywhere}
+.royal-win i {display:none}
+@media (prefers-reduced-motion:no-preference) {
+  .royal-win i {display:block; position:absolute; left:50%; top:50%; font-size:28px; color:#fce0a7;
+    animation:shower 2.4s ease-out both; animation-delay:calc(.05s * var(--n))}
+  @keyframes shower {to{transform:rotate(calc(var(--n)*137deg)) translateY(28vh) rotate(230deg);opacity:0}}
+  .treasure-grid button[data-face=gem][data-hidden=false]::after {
+    content:''; position:absolute; width:12%; height:12%; background:#aaffe4;
+    box-shadow:12px 8px #fff,-10px 6px #70ffd8,-4px -11px #35ef81,9px -10px #bcffd2;
+    animation:shards calc(.55s * var(--vault-speed)) ease-out both;
+  }
+  @keyframes shards {to{transform:scale(2.4) rotate(74deg);opacity:0}}
+  .safe-hinge:has([data-unlocked=true]) {position:relative; perspective:700px}
+  .safe-dial[data-unlocked=true] {transform-origin:left center;animation:open-door calc(1.3s * var(--vault-speed)) ease-in-out both}
+  @keyframes open-door {0%,38%{transform:rotateY(0)}100%{transform:rotateY(-70deg)}}
+  .safe-hinge:has([data-unlocked=true])::before {
+    content:'✦'; position:absolute; inset:0; display:grid; place-items:center;
+    font:clamp(28px,7cqw,65px) Georgia; color:#fde9ae; border-radius:50%; background:radial-gradient(#b08234,#301a0b 50%,#080909);
+    animation:inside-safe calc(1.3s * var(--vault-speed)) ease-out both;
+  }
+  @keyframes inside-safe {0%,48%{opacity:0}100%{opacity:1}}
+}
+.placed-chip[data-stack="2"] {box-shadow:0 3px #8f632e,0 5px #ffe0a2,0 7px #684924}
+.placed-chip[data-stack="3"] {box-shadow:0 3px #8f632e,0 5px #ffe0a2,0 7px #684924,0 9px #f9d991,0 11px #684924}
+@media(max-width:760px) {
+  .shop-grid,.table-menu,.club-facts {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .table-menu button {padding:7px; font-size:12px; gap:4px}
+  .badge-grid {grid-template-columns:1fr}
+  .club-facts span,.shop-grid article {padding:9px}
+  .member-card {gap:12px; padding:14px}
+  .member-card .profile-icon {width:50px; height:50px; font-size:26px}
+  .member-card h3 {font-size:22px}
+  .bottom-tools>div {justify-content:start; gap:7px}
+  .bottom-tools button {font-size:11px}
+  .balance-chart-heading {gap:8px}
+  .balance-chart-heading h2 {width:100%}
+  .balance-chart-heading label {flex-wrap:wrap; gap:4px}
+  .balance-chart select {max-width:100%; font-size:13px}
+  #roulette-panel .casino-table {overflow:clip}
+  #roulette-panel .stake-controls {
+    position:sticky; bottom:0; z-index:10; background:#0b241efa; display:grid;
+    grid-template-columns:minmax(0,1fr); gap:5px; padding:5px 10px max(9px,env(safe-area-inset-bottom)); box-shadow:0 -5px 16px #0004;
+  }
+  #roulette-panel .chips {flex-wrap:nowrap; overflow:auto; gap:13px; padding:12px 9px 17px; scrollbar-width:thin}
+  #roulette-panel :is(.control-label,.amount-hint,.all-in-button small) {display:none}
+  #roulette-panel .amount-controls {margin:0; width:60%; gap:4px}
+  #roulette-panel .custom-bet {padding:0 6px; display:flex; flex-direction:row; gap:4px; align-items:center}
+  #roulette-panel .custom-bet span {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+  #roulette-panel .all-in-button {min-width:60px; padding:6px; align-items:center; justify-content:center}
+  #roulette-panel .stake-action {position:absolute; bottom:max(9px,env(safe-area-inset-bottom)); right:10px; width:35%; gap:2px}
+  #roulette-panel .stake-action button {min-height:48px; font-size:12px}
+  #roulette-panel .stake-detail {position:absolute; bottom:100%; right:0; padding:0 5px; border-radius:5px; background:#0c1a17; font-size:10px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none}
+  #roulette-panel .table-scroll {scroll-margin-bottom:150px}
+  .app-shell:has(#roulette-panel) .toast {bottom:155px}
+}
+@media(max-width:510px) {
+  .tourney-form {gap:7px}
+  .tourney-form button {font-size:12px; padding:8px}
+  .contest .club-facts {margin:8px 0}
+  .contest h3 {font-size:20px; margin:5px 0}
+  .contest p {margin:7px 0}
+  .modal:has(.contest) {padding:20px 10px}
+}

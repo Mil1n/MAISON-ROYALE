@@ -116,7 +116,7 @@ export function SafeTable({ balance, hand, rounds, durationScale, onStart, onGue
         <div className="vault-stage safe-stage">
           {hand ? <CodePanel key={hand.id + ':' + hand.guesses.length} hand={hand} onGuess={onGuess}/> : (
             <div className="safe-door">
-              <Dial unlocked={unlocked}/>
+              <div className="safe-hinge"><Dial unlocked={unlocked}/></div>
               <div className="safe-display" role="status">
                 <strong>{latest ? unlocked ? 'Сейф открыт' : 'Сейф закрыт' : 'Секретный код'}</strong>
                 <div className="safe-wheels" aria-label={latest ? `Код ${latest.code}` : 'Три неизвестные цифры'}>
