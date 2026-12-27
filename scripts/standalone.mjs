@@ -22,7 +22,9 @@ export default {
       (_, url) => `<script type="module">${take(url).replace(/<\/script/gi, '<\\/script')}</script>`);
     html = html.replace(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"[^>]*>/g,
       (_, url) => `<style>${take(url).replace(/<\/style/gi, '<\\/style')}</style>`);
-    if (Object.keys(bundle).length !== 1 || /<(?:script|link)\b[^>]*\b(?:src|href)=/.test(html)) {
+    // A data-URI icon is an embedded resource, not an external dependency.
+    const external = html.replace(/<link\b[^>]*\brel="icon"[^>]*\bhref="data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+"[^>]*>/g, '');
+    if (Object.keys(bundle).length !== 1 || /<(?:script|link)\b[^>]*\b(?:src|href)=/.test(external)) {
       this.error('Standalone HTML still depends on external files');
     }
 

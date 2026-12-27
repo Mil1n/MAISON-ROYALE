@@ -1,4 +1,4 @@
-import { ArrowRight, Star, ShoppingBag, Trophy, Users, ChartNoAxesCombined } from 'lucide-react';
+import { ArrowRight, Star, ShoppingBag, Trophy, Users, ChartNoAxesCombined, BookOpen, Brain, Palette } from 'lucide-react';
 import { useState, type Ref, type CSSProperties } from 'react';
 import type { Save } from '../storage';
 import hall from '../assets/lobby/hall.webp';
@@ -36,7 +36,7 @@ export function Cover({id}:{id:Game}) {
   return <span aria-hidden="true" className="royale-art"
     style={{'--column':(i%3)*50+'%', '--row':i>2?'100%':'0%'} as CSSProperties}/>;
 }
-export type Lounge = 'club'|'shop'|'tournament';
+export type Lounge = 'club'|'shop'|'tournament'|'academy'|'logic'|'interior'|'points';
 type Props = {
   save: Save;
   onEnter: (game: Game) => void;
@@ -71,6 +71,15 @@ export function GameLobby({save,onEnter,headingRef,onFavorite,open}:Props) {
       <button onClick={()=>open('tournament')}><Users/> <span>Вечер с друзьями<small>{tournament?'Мой турнир':'Турнир на 2–6 игроков'}</small></span></button>
       <button onClick={()=>document.getElementById('finances')?.scrollIntoView()}><ChartNoAxesCombined/> <span>Статистика<small>Баланс и результаты</small></span></button>
     </div>
+    <section className="logic-lobby" aria-label="Зал навыков">
+      <div className="logic-lobby-head"><div className="lobby-overline">MAISON ROYALE / SKILL LOUNGE</div><h2>Зал <em>навыков</em></h2><p>Отдельные интеллектуальные игры и турниры по очкам. Без ставок и изменения баланса.</p></div>
+      <div className="logic-lobby-grid">
+        <button onClick={()=>open('academy')}><BookOpen/><span><b>Академия</b><small>Правила и упражнения</small></span><ArrowRight size={16}/></button>
+        <button onClick={()=>open('logic')}><Brain/><span><b>Логический зал</b><small>Судоку, маджонг, пасьянс, пазл</small></span><ArrowRight size={16}/></button>
+        <button onClick={()=>open('interior')}><Palette/><span><b>Интерьер клуба</b><small>Свет, сукно, карты</small></span><ArrowRight size={16}/></button>
+        <button onClick={()=>open('points')}><Trophy/><span><b>Турнир по очкам</b><small>Логический блиц и архив</small></span><ArrowRight size={16}/></button>
+      </div>
+    </section>
     <section className="lobby-library" aria-label="Выберите игру">
       <div className="lobby-filters">
         {['Все','Избранное',...Object.keys(categories)].map(label=>

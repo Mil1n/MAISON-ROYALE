@@ -46,12 +46,14 @@ import { shopAction, type Item } from './club';
 import { BackupTools, exportSave } from './components/BackupTools';
 import { useProfileBook, type ChangeProfiles } from './useProfileBook';
 import { Rewards } from './components/Rewards';
+import { LogicLounge, type LoungeTab } from './components/LogicLounge';
+import { newLounge } from './lounge';
 const readableMoney=(value:bigint|number)=>money(value).replace(/[\u00a0\u202f]/g,' ');
 type AddedGame=Exclude<Save['activeGame'],ArcadeGame|'roulette'|'blackjack'|'baccarat'|'safe'|'treasure'|'plinko'>;
 type Settlement={id:string;payout:bigint;net:bigint};
 const addedLabels={videopoker:'Видеопокер',holdem:'Техасский холдем'};
 const hasActiveHand=(s:Save)=>Boolean(s.arcade.hand||s.blackjack.hand||s.videopoker.hand||s.holdem.hand||s.dice.hand||s.safe.hand||s.treasure.hand);
-type Modal='balance'|'history'|'stats'|'rules'|'withdraw'|'settings'|'profiles'|'admin'|'club'|'shop'|'tournament'|'tables'|null;
+type Modal='balance'|'history'|'stats'|'rules'|'withdraw'|'settings'|'profiles'|'admin'|'club'|'shop'|'tournament'|'tables'|LoungeTab|null;
 export default function App() {
  const {state,profile,getSave,changeProfiles} = useProfileBook();
  return <CasinoSession key={`${state.session}:${profile.id}`} profile={profile} book={state.book} damaged={state.damaged}
@@ -135,6 +137,7 @@ function CasinoSession({profile,book,damaged,storageError,warning,getSave,change
  },[getSave,updatePlinko]);
  const plinkoIds=new Set(plinkoBatches.flatMap(batch=>batch.map(round=>round.id)));
  const gameInfo=gameTabs.find(game=>game.id===save.activeGame)??gameTabs[0];
+ const lounge=save.club.lounge??newLounge();
  const inLobby=save.screen==='lobby';
  const activeHand=hasActiveHand(save);
  const gameAnimating=blackjackAnimating||baccaratAnimating||addedAnimating;
@@ -477,7 +480,7 @@ function CasinoSession({profile,book,damaged,storageError,warning,getSave,change
  const displayedBets=save.pending?.bets??save.bets,stake=total(displayedBets),rounds=save.rounds,net=rounds.reduce((s,r)=>s+r.net,0n);
  const largestWin=rounds.reduce((best,r)=>r.net>best?r.net:best,0n);
  const rouletteSelection=rouletteStake.mode==='allin'?{...rouletteStake,value:save.balance.toString()}:rouletteStake;
- return <div className="app-shell" data-style={save.club.equipped.join(' ')}>
+ return <div className="app-shell" data-style={save.club.equipped.join(' ')} data-lounge-hall={lounge.appearance.hall} data-lounge-light={lounge.appearance.light} data-lounge-felt={lounge.appearance.felt} data-lounge-cards={lounge.appearance.cards}>
   <Rewards save={save} busy={gameAnimating||spinning||!!reveal}/>
   <header className="header">
    <button type="button" className="brand brand-home" aria-label="Maison Royale — игровой зал" disabled={navigationDisabled} onClick={openLobby}>
@@ -548,7 +551,7 @@ function CasinoSession({profile,book,damaged,storageError,warning,getSave,change
   }}/>
  </main><footer><span className="footer-brand">MAISON ROYALE</span><span>{gameTabs.length} игр · Виртуальные фишки · 100% локально</span><span>Играйте ради удовольствия <span className="age">18+</span></span></footer>
  <AnimatePresence>{toast&&<motion.div role="status" className="toast" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} exit={{opacity:0,y:10}}><Sparkles size={18}/><span>{toast}</span><button aria-label="Закрыть уведомление" onClick={()=>setToast('')}><X size={16}/></button></motion.div>}</AnimatePresence>
- <AnimatePresence>{modal&&<motion.div className="modal-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>{setModal(null);setReset(false);}}><motion.section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="modal-title" className={`modal ${['admin','tables','shop','club','tournament','history'].includes(modal)?'wide':''}`} initial={{scale:.96,y:15}} animate={{scale:1,y:0}} onClick={e=>e.stopPropagation()}><button className="modal-close icon-button" onClick={()=>{setModal(null);setReset(false);}} aria-label="Закрыть"><X size={20}/></button><div className="eyebrow">MAISON ROYALE</div><h2 id="modal-title">{modal==='tables'?'Выберите стол':modal==='tournament'?'Вечер с друзьями':modal==='shop'?'Магазин':modal==='club'?'Мой клуб':modal==='balance'?'Ваши фишки':modal==='history'?'История ставок':modal==='stats'?'Статистика игры':modal==='withdraw'?'Вывод фишек':modal==='settings'?'Настройки':modal==='profiles'?'Профили':modal==='admin'?'Админ-панель':gameInfo.rules}</h2>
+ <AnimatePresence>{modal&&<motion.div className="modal-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>{setModal(null);setReset(false);}}><motion.section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="modal-title" className={`modal ${['admin','tables','shop','club','tournament','history','academy','logic','interior','points'].includes(modal)?'wide':''}`} initial={{scale:.96,y:15}} animate={{scale:1,y:0}} onClick={e=>e.stopPropagation()}><button className="modal-close icon-button" onClick={()=>{setModal(null);setReset(false);}} aria-label="Закрыть"><X size={20}/></button><div className="eyebrow">MAISON ROYALE</div><h2 id="modal-title">{modal==='academy'?'Академия':modal==='logic'?'Логический зал':modal==='interior'?'Интерьер клуба':modal==='points'?'Турнир по очкам':modal==='tables'?'Выберите стол':modal==='tournament'?'Вечер с друзьями':modal==='shop'?'Магазин':modal==='club'?'Мой клуб':modal==='balance'?'Ваши фишки':modal==='history'?'История ставок':modal==='stats'?'Статистика игры':modal==='withdraw'?'Вывод фишек':modal==='settings'?'Настройки':modal==='profiles'?'Профили':modal==='admin'?'Админ-панель':gameInfo.rules}</h2>
  {modal==='tables'&&<div className="table-menu" onKeyDown={e=>{
     if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
     e.preventDefault();
@@ -562,6 +565,10 @@ function CasinoSession({profile,book,damaged,storageError,warning,getSave,change
    </button>)}</div>}
  {modal==='club'&&<Member profile={profile} openShop={()=>setModal('shop')}/>}
  {modal==='shop'&&<Shop save={save} buy={buy}/>}
+ {modal&&(['academy','logic','interior','points'] as const).includes(modal as LoungeTab)&&<LogicLounge tab={modal as LoungeTab} data={lounge}
+  names={[profile.name,...profiles.filter(p=>p.id!==profile.id).map(p=>p.name)]} onTab={setModal}
+  update={fn=>{const s=getSave();return commit({...s,club:{...s.club,lounge:fn(s.club.lounge??newLounge())}},true)}}/>}
+
  {modal==='tournament'&&<TournamentPanel contest={save.club.tournament} speed={durationScale} audio={save.sound}
    names={[profile.name,...profiles.filter(p=>p.id!==profile.id).map(p=>p.name)]}
    update={tournament=>{

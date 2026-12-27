@@ -2,6 +2,7 @@ import { gameTabs, isGame, type Game } from './catalog';
 import { isArcade } from './arcade';
 import { parseTournament, type Tournament } from './tournament';
 import type { Save } from './storage';
+import { parseLounge, type LoungeData } from './lounge';
 
 export const shop = {
   crown:    { group:'Аватар', title:'Корона', icon:'♛', cost:500n },
@@ -32,7 +33,7 @@ export type Badge = keyof typeof achievements;
 export const badges = Object.keys(achievements) as Badge[];
 export type Club = {
   visited:boolean; favorites: Game[]; owned: Item[]; equipped: Item[]; music: number; effects: number;
-  played: Game[]; earned: Badge[]; count: number; tournament: Tournament | null;
+  played: Game[]; earned: Badge[]; count: number; tournament: Tournament | null; lounge?: LoungeData;
 };
 export function newClub(): Club {
   return { visited:false,favorites:[], owned:[], equipped:[], music:0, effects:75, played:[], earned:[], count:0, tournament:null };
@@ -54,6 +55,7 @@ export function parseClub(value: unknown): Club {
     visited,favorites:list<Game>(favorites,isGame),owned:collection,equipped:worn,music,effects,
     played:list<Game>(played,isGame),earned:list<Badge>(earned,id => badges.includes(id)),count,
     tournament:tournament === null ? null : parseTournament(tournament),
+    ...((value as Club).lounge===undefined?{}:{lounge:parseLounge((value as Club).lounge)}),
   };
 }
 export function shopAction(save: Save, id: Item) {
