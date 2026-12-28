@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {newLounge,parseLounge,createSkillContest,playSkillTurn,questionFor,sudokuPuzzle,validSudoku,mahjongBoard,mahjongFree,pyramidDeal,pyramidFree,slidingPuzzle,slidingSolved,adjacent,type LoungeData} from './lounge';
+import {saveRoom,enterRoom,memoryDeal,newLounge,parseLounge,createSkillContest,playSkillTurn,questionFor,sudokuPuzzle,validSudoku,mahjongBoard,mahjongFree,pyramidDeal,pyramidFree,slidingPuzzle,slidingSolved,adjacent,type LoungeData} from './lounge';
 describe('skill lounge',()=>{
  it('validates backwards-compatible profiles and rejects invalid settings',()=>{
   const data=newLounge();expect(parseLounge(data)).toEqual(data);
@@ -15,3 +15,12 @@ describe('skill lounge',()=>{
  it('sets up a real deck and only exposes unblocked pyramid cards',()=>{const deck=pyramidDeal();expect(new Set(deck.map(c=>c.rank+':'+c.suit)).size).toBe(52);const board:(typeof deck[number]|null)[]=deck.slice(0,28);expect(board.map((_,i)=>pyramidFree(board,i)).filter(Boolean).length).toBe(7);board[21]=board[22]=null;expect(pyramidFree(board,15)).toBe(true)});
  it('shuffles a sliding puzzle via legal moves',()=>{const p=slidingPuzzle();expect(new Set(p).size).toBe(16);expect(slidingSolved(p)).toBe(false);expect(adjacent(3,4)).toBe(false);expect(adjacent(3,7)).toBe(true)});
 });
+
+it('migrates existing lounge profiles and stores independent named room designs',()=>{
+ const original=newLounge();const old:any={...original,rooms:undefined,completed:{...original.completed}};delete old.completed.memory;
+ expect(parseLounge(old).rooms).toEqual([]);expect(parseLounge(old).completed.memory).toBe(0);
+ let data=saveRoom(original,'Мой зал');data={...data,appearance:{...data.appearance,hall:'amber'}};
+ expect(enterRoom(data,0).appearance.hall).toBe('classic');expect(()=>saveRoom(data,'мой зал')).toThrow();
+ expect(parseLounge(data)).toEqual(data);
+});
+it('memory deal contains eight complete pairs',()=>{const deck=memoryDeal();expect(deck.length).toBe(16);for(let n=0;n<8;n++)expect(deck.filter(v=>v===n).length).toBe(2)});

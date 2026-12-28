@@ -1,6 +1,6 @@
 // Skill games and point tournaments are separate from the virtual-chip tables.
 // No wallet, payout, stake or real-money operation is involved.
-export const skillGames = ['academy','sudoku','mahjong','pyramid','puzzle'] as const;
+export const skillGames = ['academy','sudoku','mahjong','pyramid','puzzle','memory'] as const;
 export type SkillGame = typeof skillGames[number];
 export const appearances = {
   hall: ['classic','emerald','midnight','amber'],
@@ -12,9 +12,10 @@ export type Appearance = {[K in keyof typeof appearances]:(typeof appearances)[K
 export const defaultAppearance:Appearance = {hall:'classic',light:'normal',felt:'original',cards:'original'};
 export type SkillContest = {id:string; names:string[]; rounds:number; seed:number; turn:number; scores:number[]; started:string};
 export type SkillArchive = {id:string; names:string[]; scores:number[]; rounds:number; ended:string};
-export type LoungeData = {appearance:Appearance; completed:Record<SkillGame,number>; contest:SkillContest|null; archive:SkillArchive[]};
+export type ClubRoom={name:string;appearance:Appearance};
+export type LoungeData = {appearance:Appearance; completed:Record<SkillGame,number>; contest:SkillContest|null; archive:SkillArchive[]; rooms:ClubRoom[]};
 export function newLounge():LoungeData {
-  return {appearance:{...defaultAppearance},completed:{academy:0,sudoku:0,mahjong:0,pyramid:0,puzzle:0},contest:null,archive:[]};
+  return {appearance:{...defaultAppearance},completed:{academy:0,sudoku:0,mahjong:0,pyramid:0,puzzle:0,memory:0},contest:null,archive:[],rooms:[]};
 }
 const integer=(n:unknown,min:number,max:number):n is number=>Number.isSafeInteger(n)&&Number(n)>=min&&Number(n)<=max;
 const date=(v:unknown):v is string=>typeof v==='string'&&v.length<=40&&Number.isFinite(Date.parse(v));
@@ -26,15 +27,28 @@ export function parseLounge(value:unknown):LoungeData {
   if(!value||typeof value!=='object')throw new Error('Проверьте данные логического зала.');
   const raw=value as LoungeData;const {appearance,completed,contest,archive}=raw;
   if(!appearance||!Object.entries(appearances).every(([k,opts])=>(opts as readonly string[]).includes(appearance[k as keyof Appearance])))throw new Error('Проверьте оформление зала.');
-  if(!completed||!skillGames.every(k=>integer(completed[k],0,1e9)))throw new Error('Проверьте результаты логических игр.');
+  if(!completed||!skillGames.every(k=>integer(k==='memory'?(completed[k]??0):completed[k],0,1e9)))throw new Error('Проверьте результаты логических игр.');
   if(contest!==null){
     if(!contest||!id(contest.id)||!namesValid(contest.names)||!validRounds(contest.rounds)||!integer(contest.seed,0,2**32-1)||!integer(contest.turn,0,contest.names.length*contest.rounds-1)||!scoresValid(contest.scores,contest.names.length,contest.rounds)||!date(contest.started))throw new Error('Проверьте турнир.');
     if(contest.scores.some((score,i)=>score>100*Math.max(0,Math.floor((contest.turn+contest.names.length-1-i)/contest.names.length))))throw new Error('Проверьте ход турнира.');
   }
   if(!Array.isArray(archive)||archive.length>50||!archive.every(a=>a&&id(a.id)&&namesValid(a.names)&&validRounds(a.rounds)&&scoresValid(a.scores,a.names.length,a.rounds)&&date(a.ended))||new Set(archive.map(a=>a.id)).size!==archive.length)throw new Error('Проверьте архив турниров.');
-  return {appearance:{hall:appearance.hall,light:appearance.light,felt:appearance.felt,cards:appearance.cards},completed:Object.fromEntries(skillGames.map(k=>[k,completed[k]])) as LoungeData['completed'],
+  const rawRooms=raw.rooms??[];
+  if(!Array.isArray(rawRooms)||rawRooms.length>6||!rawRooms.every(r=>r&&typeof r.name==='string'&&r.name.trim()===r.name&&r.name.length>0&&r.name.length<=30&&r.appearance&&Object.entries(appearances).every(([k,opts])=>(opts as readonly string[]).includes(r.appearance[k as keyof Appearance])))||new Set(rawRooms.map(r=>r.name.toLowerCase())).size!==rawRooms.length)throw Error('Проверьте комнаты клуба.');
+  return {appearance:{hall:appearance.hall,light:appearance.light,felt:appearance.felt,cards:appearance.cards},completed:Object.fromEntries(skillGames.map(k=>[k,completed[k]??0])) as LoungeData['completed'],
+    rooms:rawRooms.map(r=>({name:r.name,appearance:{...r.appearance}})),
     contest:contest?{...contest,names:[...contest.names],scores:[...contest.scores]}:null,archive:archive.map(a=>({id:a.id,names:[...a.names],scores:[...a.scores],rounds:a.rounds,ended:a.ended}))};
 }
+export function saveRoom(data:LoungeData,name:string):LoungeData {
+ const trimmed=name.trim();
+ if(!trimmed||trimmed.length>30||data.rooms.length>=6||data.rooms.some(r=>r.name.toLowerCase()===trimmed.toLowerCase()))throw Error('Укажите уникальное имя (до 30 символов), максимум шесть комнат.');
+ return {...data,rooms:[...data.rooms,{name:trimmed,appearance:{...data.appearance}}]};
+}
+export function enterRoom(data:LoungeData,index:number):LoungeData {
+ if(!Number.isInteger(index)||!data.rooms[index])throw Error('Комната недоступна.');
+ return {...data,appearance:{...data.rooms[index].appearance}};
+}
+export function memoryDeal(rand=Math.random){return mixed(Array.from({length:16},(_,i)=>i%8),rand)}
 export function createSkillContest(players:string[],rounds:number,seed=Math.floor(Math.random()*2**32)):SkillContest{
   const names=players.map(x=>x.trim());
   if(!namesValid(names)||!validRounds(rounds))throw new Error('Укажите уникальные имена 2–6 игроков и число раундов.');

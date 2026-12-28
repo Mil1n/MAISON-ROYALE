@@ -1,14 +1,14 @@
-import { useState, type CSSProperties } from 'react';
+import { useState, useEffect, type CSSProperties } from 'react';
 import { BookOpen, Grid3X3, Crown, Trophy, Puzzle, RotateCcw, CheckCircle, Brain, Palette } from 'lucide-react';
-import { adjacent, appearances, defaultAppearance, lessons, mahjongBoard, mahjongFree, newLounge, playSkillTurn, createSkillContest, pyramidDeal, pyramidFree, questionFor, slidingPuzzle, slidingSolved, sudokuPuzzle, validSudoku, type Appearance, type LoungeData, type SkillGame, type Tile, type PyramidCard } from '../lounge';
+import { adjacent, appearances, defaultAppearance, saveRoom, enterRoom, memoryDeal, skillGames, lessons, mahjongBoard, mahjongFree, newLounge, playSkillTurn, createSkillContest, pyramidDeal, pyramidFree, questionFor, slidingPuzzle, slidingSolved, sudokuPuzzle, validSudoku, type Appearance, type LoungeData, type SkillGame, type Tile, type PyramidCard } from '../lounge';
 import '../lounge.css';
 
-export type LoungeTab='academy'|'logic'|'interior'|'points';
+export type LoungeTab='academy'|'logic'|'interior'|'points'|'rooms';
 type Props={tab:LoungeTab;data:LoungeData;names:string[];update:(fn:(old:LoungeData)=>LoungeData)=>boolean;onTab:(tab:LoungeTab)=>void};
-const tabs=[['academy','Академия',BookOpen],['logic','Логический зал',Brain],['interior','Интерьер',Palette],['points','Турнир по очкам',Trophy]] as const;
-const gameList=[['sudoku','Судоку','Заполните сетку 9 × 9','▦'],['mahjong','Маджонг','Удаляйте свободные пары','🀄'],['pyramid','Пасьянс «Пирамида»','Собирайте пары с суммой 13','♠'],['puzzle','Пятнашки','Соберите порядок от 1 до 15','◆']] as const;
+const tabs=[['academy','Академия',BookOpen],['logic','Логический зал',Brain],['interior','Интерьер',Palette],['points','Турнир по очкам',Trophy],['rooms','Комнаты и коллекция',Crown]] as const;
+const gameList=[['sudoku','Судоку','Заполните сетку 9 × 9','▦'],['mahjong','Маджонг','Удаляйте свободные пары','🀄'],['pyramid','Пасьянс «Пирамида»','Собирайте пары с суммой 13','♠'],['puzzle','Пятнашки','Соберите порядок от 1 до 15','◆'],['memory','Мемори','Найдите восемь пар','✦']] as const;
 type LogicGame=typeof gameList[number][0];
-const namesMap:Record<SkillGame,string>={academy:'Академия',sudoku:'Судоку',mahjong:'Маджонг',pyramid:'Пирамида',puzzle:'Пятнашки'};
+const namesMap:Record<SkillGame,string>={academy:'Академия',sudoku:'Судоку',mahjong:'Маджонг',pyramid:'Пирамида',puzzle:'Пятнашки',memory:'Мемори'};
 function Action({children,onClick,disabled=false,primary=false}:{children:React.ReactNode;onClick:()=>void;disabled?:boolean;primary?:boolean}){
  return <button type="button" className={'logic-action'+(primary?' logic-primary':'')} onClick={onClick} disabled={disabled}>{children}</button>
 }
@@ -21,11 +21,33 @@ export function LogicLounge({tab,data,names,update,onTab}:Props){
   <div className="logic-tabs" role="tablist">{tabs.map(([key,label,Icon])=><button type="button" key={key} role="tab" aria-selected={tab===key} onClick={()=>{setGame(null);onTab(key)}}><Icon size={16}/>{label}</button>)}</div>
   {tab==='academy'&&<><div className="logic-row"><Action primary={!practice} onClick={()=>setPractice(false)}>Правила и вопросы</Action><Action primary={practice} onClick={()=>setPractice(true)}>Учебная раздача 21</Action></div>{practice?<Practice21 onComplete={()=>finished('academy')}/>:<Academy onComplete={()=>finished('academy')}/>}</>}
   {tab==='logic'&&(game?<><div className="logic-row"><Action onClick={()=>setGame(null)}>← Все логические игры</Action><strong>{namesMap[game]}</strong></div>
-   {game==='sudoku'?<Sudoku onComplete={()=>finished(game)}/>:game==='mahjong'?<Mahjong onComplete={()=>finished(game)}/>:game==='pyramid'?<Pyramid onComplete={()=>finished(game)}/>:<Sliding onComplete={()=>finished(game)}/>}
+   {game==='sudoku'?<Sudoku onComplete={()=>finished(game)}/>:game==='mahjong'?<Mahjong onComplete={()=>finished(game)}/>:game==='pyramid'?<Pyramid onComplete={()=>finished(game)}/>:game==='memory'?<Memory onComplete={()=>finished(game)}/>:<Sliding onComplete={()=>finished(game)}/>}
   </>:<><div className="logic-cards">{gameList.map(([key,title,description,mark])=><button key={key} type="button" onClick={()=>setGame(key)} className="logic-card"><span className="logic-glyph">{mark}</span><strong>{title}</strong><small>{description}</small><small>Решено: {data.completed[key]}</small></button>)}</div><p>Все игры самостоятельные, работают офлайн и не влияют на фишки.</p></>)}
   {tab==='interior'&&<Interior value={data.appearance} update={appearance=>update(old=>({...old,appearance}))}/>}
   {tab==='points'&&<Points data={data} names={names} update={update}/>}
+  {tab==='rooms'&&<Rooms data={data} update={update} onInterior={()=>onTab('interior')}/>}
  </div>
+}
+const memorySymbols=['◆','●','✦','☘','☀','♥','▲','■'];
+function Memory({onComplete}:{onComplete:()=>boolean}){
+ const [deck,setDeck]=useState(()=>memoryDeal()),[open,setOpen]=useState<number[]>([]),[matched,setMatched]=useState<number[]>([]),[turns,setTurns]=useState(0),[saved,setSaved]=useState(false),[done,setDone]=useState(false);
+ const blocked=open.length===2;
+ useEffect(()=>{if(open.length!==2)return;const timer=window.setTimeout(()=>setOpen([]),850);return()=>window.clearTimeout(timer)},[open]);
+ function tap(i:number){
+  if(blocked||done||open.includes(i)||matched.includes(i))return;
+  if(open.length===0){setOpen([i]);return}
+  const a=open[0];setTurns(n=>n+1);
+  if(deck[a]===deck[i]){const next=[...matched,a,i];setMatched(next);setOpen([]);if(next.length===16){setSaved(onComplete());setDone(true)}}else setOpen([a,i]);
+ }
+ function restart(){setDeck(memoryDeal());setOpen([]);setMatched([]);setTurns(0);setDone(false);setSaved(false)}
+ return <section className="logic-box"><h3>Мемори</h3><p>Откройте две плитки и запомните их. Совпадающие пары остаются видимыми. Никаких ставок, фишек и выплат.</p><div className="logic-row"><b>Пар: {matched.length/2}/8 · попыток: {turns}</b><Action onClick={restart}>Новая раскладка</Action></div><div className="logic-board memory-board">{deck.map((v,i)=>{const shown=open.includes(i)||matched.includes(i);return <button key={i} type="button" className="logic-tile" disabled={blocked||done||shown} aria-label={'Плитка '+(i+1)+(shown?', '+memorySymbols[v]:', закрыта')} aria-pressed={shown} onClick={()=>tap(i)}>{shown?memorySymbols[v]:'?'}</button>})}</div>{done&&<Win saved={saved} onRestart={restart} label="Все пары найдены!"/>}</section>
+}
+function Rooms({data,update,onInterior}:{data:LoungeData;update:(fn:(old:LoungeData)=>LoungeData)=>boolean;onInterior:()=>void}){
+ const [name,setName]=useState(''),[note,setNote]=useState('');
+ const stamps=skillGames.filter(g=>data.completed[g]>0);
+ return <section className="logic-box"><h3>Локальные комнаты клуба</h3><p>Сохраните до шести именованных вариантов интерьера. Вход в комнату меняет только оформление. Это локальные пресеты: сетевых комнат, ставок, выплат или покупок нет.</p><Action onClick={onInterior}>Настроить интерьер</Action><form className="tourney-form" onSubmit={e=>{e.preventDefault();try{const next=saveRoom(data,name);if(update(()=>next)){setName('');setNote('Комната сохранена.')}}catch(err){setNote((err as Error).message)}}}><label>Имя комнаты<input required maxLength={30} value={name} onChange={e=>setName(e.target.value)}/></label><button type="submit" className="logic-action logic-primary">Сохранить текущий интерьер</button></form>
+ {data.rooms.map((r,i)=><div className="logic-row" key={r.name}><b>{r.name}</b><Action onClick={()=>{if(update(old=>enterRoom(old,i)))setNote('Вы вошли в комнату «'+r.name+'».')}}>Войти</Action><Action onClick={()=>{if(window.confirm('Удалить пресет комнаты?'))update(old=>({...old,rooms:old.rooms.filter((_,j)=>j!==i)}))}}>Удалить</Action></div>)}<p role="status">{note}</p>
+ <h3>Коллекция значков навыков · {stamps.length}/{skillGames.length}</h3><div className="logic-cards">{skillGames.map(g=><article key={g} className="logic-card"><span className="logic-glyph">{data.completed[g]>0?'✦':'○'}</span><b>{namesMap[g]}</b><small>{data.completed[g]>0?'Получен · '+data.completed[g]+' завершено':'Завершите игру, чтобы открыть'}</small></article>)}</div><p>Значки не имеют стоимости, не меняют баланс и не обмениваются на призы.</p></section>
 }
 function Academy({onComplete}:{onComplete:()=>boolean}){
  const [index,setIndex]=useState(0),[answer,setAnswer]=useState<number|null>(null),[score,setScore]=useState(0),[finished,setFinished]=useState(false),[saved,setSaved]=useState(false);
