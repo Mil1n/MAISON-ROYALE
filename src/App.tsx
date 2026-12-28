@@ -46,7 +46,7 @@ import { shopAction, type Item } from './club';
 import { BackupTools, exportSave } from './components/BackupTools';
 import { useProfileBook, type ChangeProfiles } from './useProfileBook';
 import { Rewards } from './components/Rewards';
-import { LogicLounge, type LoungeTab } from './components/LogicLounge';
+import { LogicLounge, isLoungeTab, loungeTitles, type LoungeTab } from './components/LogicLounge';
 import { newLounge } from './lounge';
 const readableMoney=(value:bigint|number)=>money(value).replace(/[\u00a0\u202f]/g,' ');
 type AddedGame=Exclude<Save['activeGame'],ArcadeGame|'roulette'|'blackjack'|'baccarat'|'safe'|'treasure'|'plinko'>;
@@ -138,6 +138,7 @@ function CasinoSession({profile,book,damaged,storageError,warning,getSave,change
  const plinkoIds=new Set(plinkoBatches.flatMap(batch=>batch.map(round=>round.id)));
  const gameInfo=gameTabs.find(game=>game.id===save.activeGame)??gameTabs[0];
  const lounge=save.club.lounge??newLounge();
+ const royalOpen=isLoungeTab(modal);
  const inLobby=save.screen==='lobby';
  const activeHand=hasActiveHand(save);
  const gameAnimating=blackjackAnimating||baccaratAnimating||addedAnimating;
@@ -551,7 +552,7 @@ function CasinoSession({profile,book,damaged,storageError,warning,getSave,change
   }}/>
  </main><footer><span className="footer-brand">MAISON ROYALE</span><span>{gameTabs.length} игр · Виртуальные фишки · 100% локально</span><span>Играйте ради удовольствия <span className="age">18+</span></span></footer>
  <AnimatePresence>{toast&&<motion.div role="status" className="toast" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} exit={{opacity:0,y:10}}><Sparkles size={18}/><span>{toast}</span><button aria-label="Закрыть уведомление" onClick={()=>setToast('')}><X size={16}/></button></motion.div>}</AnimatePresence>
- <AnimatePresence>{modal&&<motion.div className="modal-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>{setModal(null);setReset(false);}}><motion.section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="modal-title" className={`modal ${['admin','tables','shop','club','tournament','history','academy','logic','interior','points','rooms'].includes(modal)?'wide':''}`} initial={{scale:.96,y:15}} animate={{scale:1,y:0}} onClick={e=>e.stopPropagation()}><button className="modal-close icon-button" onClick={()=>{setModal(null);setReset(false);}} aria-label="Закрыть"><X size={20}/></button><div className="eyebrow">MAISON ROYALE</div><h2 id="modal-title">{modal==='academy'?'Академия':modal==='logic'?'Логический зал':modal==='interior'?'Интерьер клуба':modal==='points'?'Турнир по очкам':modal==='rooms'?'Комнаты и коллекция':modal==='tables'?'Выберите стол':modal==='tournament'?'Вечер с друзьями':modal==='shop'?'Магазин':modal==='club'?'Мой клуб':modal==='balance'?'Ваши фишки':modal==='history'?'История ставок':modal==='stats'?'Статистика игры':modal==='withdraw'?'Вывод фишек':modal==='settings'?'Настройки':modal==='profiles'?'Профили':modal==='admin'?'Админ-панель':gameInfo.rules}</h2>
+ <AnimatePresence>{modal&&<motion.div className={`modal-backdrop ${royalOpen?'royal-backdrop':''}`} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>{setModal(null);setReset(false);}}><motion.section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="modal-title" className={`modal ${royalOpen?'royal-full':['admin','tables','shop','club','tournament','history'].includes(modal)?'wide':''}`} data-royal-hall={royalOpen?lounge.appearance.hall:undefined} data-royal-light={royalOpen?lounge.appearance.light:undefined} data-royal-felt={royalOpen?lounge.appearance.felt:undefined} data-royal-cards={royalOpen?lounge.appearance.cards:undefined} initial={{scale:.96,y:15}} animate={{scale:1,y:0}} onClick={e=>e.stopPropagation()}><button className="modal-close icon-button" onClick={()=>{setModal(null);setReset(false);}} aria-label="Закрыть"><X size={20}/></button><div className="eyebrow">{royalOpen?'MAISON ROYALE / ROYAL CLUB':'MAISON ROYALE'}</div><h2 id="modal-title">{isLoungeTab(modal)?loungeTitles[modal]:modal==='tables'?'Выберите стол':modal==='tournament'?'Вечер с друзьями':modal==='shop'?'Магазин':modal==='club'?'Мой клуб':modal==='balance'?'Ваши фишки':modal==='history'?'История ставок':modal==='stats'?'Статистика игры':modal==='withdraw'?'Вывод фишек':modal==='settings'?'Настройки':modal==='profiles'?'Профили':modal==='admin'?'Админ-панель':gameInfo.rules}</h2>
  {modal==='tables'&&<div className="table-menu" onKeyDown={e=>{
     if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
     e.preventDefault();
@@ -565,7 +566,7 @@ function CasinoSession({profile,book,damaged,storageError,warning,getSave,change
    </button>)}</div>}
  {modal==='club'&&<Member profile={profile} openShop={()=>setModal('shop')}/>}
  {modal==='shop'&&<Shop save={save} buy={buy}/>}
- {modal&&(['academy','logic','interior','points','rooms'] as const).includes(modal as LoungeTab)&&<LogicLounge tab={modal as LoungeTab} data={lounge}
+ {isLoungeTab(modal)&&<LogicLounge tab={modal} data={lounge}
   names={[profile.name,...profiles.filter(p=>p.id!==profile.id).map(p=>p.name)]} onTab={setModal}
   update={fn=>{const s=getSave();return commit({...s,club:{...s.club,lounge:fn(s.club.lounge??newLounge())}},true)}}/>}
 

@@ -1,0 +1,47 @@
+/* Scoped entirely to the logic lounge interior controls and abstract puzzle room. */
+.royal-interior{display:grid;gap:18px;min-width:0;color:var(--royal-soft,#e8e3d8);container-type:inline-size}
+.royal-interior-head{display:grid;gap:8px;align-items:start}
+.royal-interior-head h2{margin:0;color:var(--royal-soft,#f8e9c6);font:700 clamp(27px,4.4vw,47px)/1.12 Georgia,serif;letter-spacing:-.7px}
+.royal-interior-head p,.royal-interior-custom p{margin:0;color:var(--royal-muted,#c1cbbd);font-size:13px;line-height:1.55;max-width:76ch}
+.royal-interior-eyebrow{display:flex;align-items:center;gap:7px;color:var(--royal-accent,#dfc58e);font-size:10px;font-weight:800;letter-spacing:.13em}
+.royal-interior-main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:14px;min-width:0}
+.royal-interior-preview,.royal-presets,.royal-interior-custom{padding:14px;border:1px solid var(--royal-line,#c5aa6c4a);border-radius:16px;background:var(--royal-surface,#0e211e96);min-width:0}
+.royal-interior-preview{display:grid;gap:12px;align-content:start}
+.royal-presets{display:grid;gap:9px;align-content:start}
+.royal-presets h3,.royal-interior-custom h3{margin:0;color:var(--royal-accent,#f0dcad);font-size:16px;font-weight:800}
+.royal-preset{display:grid;grid-template-columns:106px minmax(0,1fr) 18px;align-items:center;gap:10px;text-align:left;min-width:0;padding:8px;background:#ffffff06;border:1px solid var(--royal-line,#c5aa6c45);border-radius:11px;color:#d9ded0}
+.royal-preset:hover,.royal-preset[aria-pressed=true]{border-color:var(--royal-accent,#e8cd90);background:var(--royal-panel,#c5aa6c20)}
+.royal-preset strong{display:block;color:var(--royal-soft,#f8e7bf);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.royal-preset small{display:block;color:var(--royal-muted,#b9c9b9);font-size:11px;line-height:1.35;margin-top:3px}
+.royal-preset>svg{color:#e7ce90}.royal-preset-indicator{width:12px;height:12px;border:1px solid #c2b58a;border-radius:50%;justify-self:center}
+.royal-room-scene{position:relative;overflow:hidden;isolation:isolate;border-radius:12px;aspect-ratio:1.5;border:1px solid #e8c99470;background:var(--royal-wall)}
+.royal-room-wall{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 12%,color-mix(in srgb,var(--royal-light) 35%,transparent),transparent 58%),linear-gradient(90deg,#0004 1px,transparent 1px) 0 0/14% 100%,var(--royal-wall)}
+.royal-room-floor{position:absolute;bottom:0;left:0;right:0;height:35%;background:repeating-linear-gradient(104deg,#0002 0 1px,transparent 1px 14%),linear-gradient(0deg,#120f16,#483a31);border-top:2px solid #d6af8050}
+.royal-room-arch{position:absolute;left:38%;top:7%;width:24%;height:43%;border:5px solid #c49a6480;border-radius:48% 48% 5px 5px;background:linear-gradient(145deg,#122236,#31546b);overflow:hidden;box-shadow:0 0 20px #0006,inset 0 0 15px #0008}
+.royal-room-moon{position:absolute;width:30%;aspect-ratio:1;right:17%;top:18%;border-radius:50%;background:#decba3;box-shadow:0 0 13px #d6c6a9aa}
+.royal-room-star{position:absolute;left:24%;top:16%;font-size:clamp(7px,2vw,14px);color:#f4e3bf}
+.royal-room-shelf{position:absolute;top:17%;width:20%;height:29%;display:flex;align-items:flex-end;justify-content:center;gap:3%;padding:7%;border-bottom:5px solid #8a6747;background:linear-gradient(90deg,#170e56aa,#1d21175e);box-shadow:0 6px 10px #0005}
+.royal-room-shelf-left{left:6%;padding:3% 3% 0}.royal-room-shelf-right{right:6%;padding:3% 3% 0}
+.royal-room-shelf i{width:17%;height:64%;border-radius:2px 2px 0 0;background:#b79765;border-left:1px solid #0008;box-shadow:inset 0 3px #fff3}
+.royal-room-shelf i:nth-child(2){height:87%;background:#845e5e}.royal-room-shelf i:nth-child(3){height:78%;background:#6d8d85}.royal-room-shelf i:nth-child(4){height:60%;background:#b3b0a1}
+.royal-room-lamp{position:absolute;z-index:2;top:10%;left:50%;width:20%;height:42%;transform:translateX(-50%);pointer-events:none}
+.royal-room-lamp i{position:absolute;top:-26%;left:49%;width:2%;height:36%;background:#d2af7b}
+.royal-room-lamp span{position:absolute;top:8%;left:12%;width:76%;height:25%;border-radius:48% 48% 16% 16%;background:var(--royal-light);box-shadow:0 0 15px var(--royal-light),0 25px 40px color-mix(in srgb,var(--royal-light) 40%,transparent)}
+.royal-room-desk{position:absolute;left:14%;right:14%;bottom:16%;height:36%;background:linear-gradient(125deg,#fff1,transparent 63%),var(--royal-desk);border:7px solid #906743;border-bottom-width:10px;border-radius:15%;box-shadow:0 9px 0 #583b29,0 18px 18px #0007;display:flex;align-items:center;justify-content:center}
+.royal-room-board{height:83%;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);gap:2%;padding:3%;background:#152323aa;border:1px solid #f5dc9b80;border-radius:6%;box-shadow:0 3px 4px #0005;transform:rotate(-5deg)}
+.royal-room-board span{display:grid;place-items:center;min-width:0;min-height:0;border-radius:10%;background:var(--royal-tile);color:#182322;font-size:clamp(6px,1.7vw,15px);font-weight:800;box-shadow:0 1px 1px #0008}
+.royal-room-board span[data-empty=true]{background:#263b39;box-shadow:none}
+.royal-room-notebook{position:absolute;right:10%;top:32%;width:18%;height:43%;padding:5%;border:2px solid #8e7555;border-radius:3px;background:#d9cbad;transform:rotate(14deg);display:grid;gap:13%}
+.royal-room-notebook i{background:#968c71;height:1px}
+.royal-room-plant{position:absolute;left:10%;top:13%;width:15%;height:55%}
+.royal-room-plant i{position:absolute;bottom:25%;width:44%;height:50%;background:#afc09b;border-radius:100% 0 100% 0;transform:rotate(-18deg);left:26%}
+.royal-room-plant i:nth-child(2){transform:rotate(-75deg);left:1%;bottom:35%;background:#83a67c}.royal-room-plant i:nth-child(3){transform:rotate(30deg);left:52%;bottom:37%;background:#648b70}
+.royal-room-plant span{position:absolute;bottom:0;left:18%;width:65%;height:35%;background:#bc9872;clip-path:polygon(0 0,100% 0,80% 100%,20% 100%)}
+.royal-room-caption{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:6px;color:#f8eac7;font-size:11px;font-weight:700;background:#0c171add;padding:9px 4px}
+.royal-room-compact{aspect-ratio:1.35;border-radius:7px}.royal-room-compact .royal-room-arch{border-width:2px}.royal-room-compact .royal-room-desk{border-width:3px;border-bottom-width:4px;box-shadow:0 4px #583b29,0 5px 6px #0006}.royal-room-compact .royal-room-board span{font-size:5px}.royal-room-compact .royal-room-notebook{border-width:1px}.royal-room-compact .royal-room-shelf{border-bottom-width:2px}
+.royal-room-description{display:grid;gap:2px}.royal-room-description>span{display:flex;gap:6px;align-items:center;font-size:10px;color:#d6bd85;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.royal-room-description strong{font:700 21px Georgia,serif;color:var(--royal-soft,#f4e2bc)}.royal-room-description small{font-size:11px;color:var(--royal-muted,#c5d0bf)}
+.royal-interior-custom{display:grid;gap:12px}.royal-interior-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.royal-option-group{border:1px solid var(--royal-line,#c5aa6c34);border-radius:11px;min-width:0;padding:10px;margin:0}.royal-option-group legend{padding:0 6px;color:var(--royal-accent,#f1dbad);font-size:12px;font-weight:700}.royal-option-group>div{display:flex;flex-wrap:wrap;gap:6px}.royal-option-group button{display:inline-flex;align-items:center;gap:6px;min-height:36px;border:1px solid #d9c38b44;border-radius:8px;background:#0002;color:#dbdfd1;padding:6px 9px;font-size:11px;min-width:0;text-align:left}.royal-option-group button[aria-pressed=true]{border-color:#f1d69c;background:var(--royal-panel,#c4aa6e20);color:var(--royal-soft,#fff4d5)}.royal-color-chip{width:17px;height:17px;border-radius:4px;border:1px solid #fff4;flex:none}.royal-interior-reset{justify-self:start}.royal-interior-status{min-height:1.4em}
+.royal-interior button:focus-visible{outline:2px solid #f4d28c;outline-offset:3px}
+@container(max-width:680px){.royal-interior-main{grid-template-columns:1fr}.royal-preset{grid-template-columns:100px minmax(0,1fr) 18px}}
+@container(max-width:460px){.royal-interior-groups{grid-template-columns:1fr}.royal-interior-preview,.royal-presets,.royal-interior-custom{padding:10px}.royal-preset{grid-template-columns:82px minmax(0,1fr) 15px;gap:7px}.royal-room-desk{border-width:4px;border-bottom-width:6px}.royal-room-shelf{border-bottom-width:3px}.royal-room-caption{font-size:9px;padding:5px 3px}}
+@media(prefers-reduced-motion:reduce){.royal-interior *{transition:none!important;animation:none!important}}

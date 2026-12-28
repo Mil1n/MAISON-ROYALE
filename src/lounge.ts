@@ -1,9 +1,14 @@
+import { parseCampaignProgress, type CampaignProgress } from './royal-campaign';
+import { parseDailyProgress, type DailyProgress } from './royal-daily';
+import { parsePuzzleRecords, type PuzzleRecords } from './royal-puzzles';
+import { parseRoyalTournamentData, type RoyalTournamentData } from './royal-tournament';
+
 // Skill games and point tournaments are separate from the virtual-chip tables.
 // No wallet, payout, stake or real-money operation is involved.
 export const skillGames = ['academy','sudoku','mahjong','pyramid','puzzle','memory'] as const;
 export type SkillGame = typeof skillGames[number];
 export const appearances = {
-  hall: ['classic','emerald','midnight','amber'],
+  hall: ['classic','emerald','midnight','amber','burgundy'],
   light: ['normal','soft','bright'],
   felt: ['original','emerald','burgundy','navy'],
   cards: ['original','ivory','gold','slate'],
@@ -13,7 +18,8 @@ export const defaultAppearance:Appearance = {hall:'classic',light:'normal',felt:
 export type SkillContest = {id:string; names:string[]; rounds:number; seed:number; turn:number; scores:number[]; started:string};
 export type SkillArchive = {id:string; names:string[]; scores:number[]; rounds:number; ended:string};
 export type ClubRoom={name:string;appearance:Appearance};
-export type LoungeData = {appearance:Appearance; completed:Record<SkillGame,number>; contest:SkillContest|null; archive:SkillArchive[]; rooms:ClubRoom[]};
+export type LoungeData = {appearance:Appearance; completed:Record<SkillGame,number>; contest:SkillContest|null; archive:SkillArchive[]; rooms:ClubRoom[];
+  royalCampaign?:CampaignProgress; royalDaily?:DailyProgress; royalRecords?:PuzzleRecords; royalTournament?:RoyalTournamentData;};
 export function newLounge():LoungeData {
   return {appearance:{...defaultAppearance},completed:{academy:0,sudoku:0,mahjong:0,pyramid:0,puzzle:0,memory:0},contest:null,archive:[],rooms:[]};
 }
@@ -37,7 +43,11 @@ export function parseLounge(value:unknown):LoungeData {
   if(!Array.isArray(rawRooms)||rawRooms.length>6||!rawRooms.every(r=>r&&typeof r.name==='string'&&r.name.trim()===r.name&&r.name.length>0&&r.name.length<=30&&r.appearance&&Object.entries(appearances).every(([k,opts])=>(opts as readonly string[]).includes(r.appearance[k as keyof Appearance])))||new Set(rawRooms.map(r=>r.name.toLowerCase())).size!==rawRooms.length)throw Error('Проверьте комнаты клуба.');
   return {appearance:{hall:appearance.hall,light:appearance.light,felt:appearance.felt,cards:appearance.cards},completed:Object.fromEntries(skillGames.map(k=>[k,completed[k]??0])) as LoungeData['completed'],
     rooms:rawRooms.map(r=>({name:r.name,appearance:{...r.appearance}})),
-    contest:contest?{...contest,names:[...contest.names],scores:[...contest.scores]}:null,archive:archive.map(a=>({id:a.id,names:[...a.names],scores:[...a.scores],rounds:a.rounds,ended:a.ended}))};
+    contest:contest?{...contest,names:[...contest.names],scores:[...contest.scores]}:null,archive:archive.map(a=>({id:a.id,names:[...a.names],scores:[...a.scores],rounds:a.rounds,ended:a.ended})),
+    ...(raw.royalCampaign===undefined?{}:{royalCampaign:parseCampaignProgress(raw.royalCampaign)}),
+    ...(raw.royalDaily===undefined?{}:{royalDaily:parseDailyProgress(raw.royalDaily)}),
+    ...(raw.royalRecords===undefined?{}:{royalRecords:parsePuzzleRecords(raw.royalRecords)}),
+    ...(raw.royalTournament===undefined?{}:{royalTournament:parseRoyalTournamentData(raw.royalTournament)})};
 }
 export function saveRoom(data:LoungeData,name:string):LoungeData {
  const trimmed=name.trim();
