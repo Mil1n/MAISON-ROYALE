@@ -111,18 +111,21 @@
 }
 
 .slots-strip--spinning {
+  /* The static transform is the correct final pose even if the animation
+     is canceled or unsupported. Only a compositor transform is animated. */
+  transform: translate3d(0, var(--slot-offset), 0);
   animation: slots-reel-stop var(--slot-duration) cubic-bezier(.27, .61, .38, 1) both;
 }
 
 @keyframes slots-reel-stop {
-  from { transform: translateY(0); }
-  to { transform: translateY(calc(var(--slot-travel) * var(--slot-row))); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, var(--slot-offset), 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .slots-strip--spinning {
     animation: none;
-    transform: translateY(calc(var(--slot-travel) * var(--slot-row)));
+    transform: translate3d(0, var(--slot-offset), 0);
   }
 }
 
