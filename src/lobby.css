@@ -259,3 +259,84 @@
   .lobby-hero-copy {padding:22px 15px}
   .lobby-card-label strong {font-size:13px}
 }
+
+/* The landing page also lives inside an OS window. Adapt to its actual
+   viewport height, not the physical monitor or Windows scaling factor.
+   Let text wrap, keep normal document scrolling and leave table screens,
+   controls and game mechanics unchanged. */
+.app-shell:has(> .app-main > .game-lobby) > .header {
+  height: clamp(64px, 10vh, 82px);
+  gap: clamp(12px, 1.8vw, 25px);
+}
+.app-main:has(> .game-lobby) {
+  padding-top: clamp(12px, 2.5vh, 26px);
+}
+.game-lobby .lobby-hero {
+  min-height: clamp(205px, 32vh, 340px);
+}
+.game-lobby .lobby-hero-copy {
+  max-width: 100%;
+  min-width: 0;
+  padding: clamp(16px, 3.2vh, 38px) clamp(20px, 3.5vw, 52px);
+}
+.game-lobby .lobby-hero h1 {
+  font-size: clamp(38px, min(4.4vw, 8vh), 74px);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.game-lobby .lobby-hero p {
+  margin: clamp(8px, 1.4vh, 15px) 0 clamp(12px, 2vh, 21px);
+}
+.game-lobby .lobby-hero-copy .lobby-overline {
+  margin-bottom: clamp(7px, 1.1vh, 13px);
+}
+.game-lobby .logic-lobby {
+  margin: clamp(13px, 2.4vh, 24px) 0;
+  padding: clamp(12px, 2.6vh, 20px);
+}
+.game-lobby .logic-lobby-head .lobby-overline { margin-bottom: 5px; }
+.game-lobby .logic-lobby-head h2 {
+  margin: 3px 0 4px;
+  line-height: 1.2;
+}
+.game-lobby .logic-lobby-head p { line-height: 1.55; }
+.game-lobby .logic-lobby-grid {
+  gap: 8px;
+  margin-top: 12px;
+}
+.game-lobby .logic-lobby-grid > button {
+  min-height: 52px;
+  padding: 9px 11px;
+  gap: 9px;
+}
+.game-lobby .logic-lobby-grid b,
+.game-lobby .logic-lobby-grid small { overflow-wrap: anywhere; }
+
+/* An ordinary six-column grid only on spacious, low desktop viewports.
+   It leaves the independent, non-wager skill lounge visible without
+   scaling the whole page or forcing a fixed/hidden overflow container. */
+@media (min-width: 1180px) and (max-height: 820px) {
+  .game-lobby .logic-lobby-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  .game-lobby .logic-lobby-grid > button > svg:first-child { width: 21px; height: 21px; }
+  .game-lobby .logic-lobby-grid > button > svg:last-child { display: none; }
+}
+@media (min-width: 761px) and (max-height: 680px) {
+  .game-lobby .lobby-hero { min-height: 205px; }
+  .game-lobby .lobby-hero-copy { padding-top: 16px; padding-bottom: 16px; }
+  .game-lobby .logic-lobby { padding: 10px 12px; margin: 11px 0; }
+}
+@media (max-width: 760px) {
+  .app-main:has(> .game-lobby) { padding-top: 14px; }
+  .game-lobby .lobby-hero { min-height: 222px; }
+  .game-lobby .lobby-hero-copy { padding: 16px 18px; }
+  .game-lobby .lobby-hero h1 { font-size: clamp(34px, 7.6vw, 48px); }
+  .game-lobby .lobby-hero p { margin: 8px 0 13px; }
+  .game-lobby .logic-lobby { padding: 12px; margin: 12px 0; }
+  .game-lobby .logic-lobby-grid > button { padding: 10px 9px; gap: 7px; }
+  .game-lobby .logic-lobby-grid small { font-size: 11px; }
+}
+@media (max-width: 520px) {
+  /* Existing two-row mobile header and touch targets remain intact. */
+  .app-shell:has(> .app-main > .game-lobby) > .header { height: auto; gap: 7px; padding-block: 6px; }
+  .game-lobby .logic-lobby-grid > button > svg:first-child { width: 19px; height: 19px; }
+}
